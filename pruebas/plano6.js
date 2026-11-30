@@ -1,0 +1,62 @@
+/* Interfaz nueva: reparto de la pantalla, barra superior, herramientas del mapa y atajos, tema oscuro, barra de estado, galería con vista previa,
+ * lista «Antes de publicar» y versión móvil */
+const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'); const C = require('./common'); const SC = __dirname;
+const ROOT = path.resolve(__dirname, '..');
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; fs.readFile(path.join(ROOT, p), (e, d) => { if (e) { r.writeHead(404); r.end(); } else { const t = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png' }[p.split('.').pop()] || 'application/octet-stream'; r.writeHead(200, { 'Content-Type': t }); r.end(d); } }); }).listen(8914);
+const out = (...a) => console.log(...a); const errs = [];
+const arranque = async (b, vw, vh, extra = {}) => {
+  const ctx = await b.newContext({ viewport: { width: vw, height: vh }, acceptDownloads: true, ...extra }); const page = await ctx.newPage();
+  page.on('pageerror', e => errs.push('pageerror: ' + e.message)); page.on('console', m => m.type() === 'error' && !/404/.test(m.text()) && errs.push('console: ' + m.text())); await C.mockNet(page);
+  await page.goto('http://localhost:8914/index.html'); await page.waitForFunction(() => window.__plano && window.__plano.net.ready);
+  await page.evaluate(([a, c]) => window.__plano.map.setView([a, c], 16.6), C.ll(2, 2)); await page.waitForTimeout(300); return page;
+};
+const clickLL = async (page, la, lo) => { const [x, y] = await page.evaluate(([la, lo]) => { const m = window.__plano.map, p = m.latLngToContainerPoint([la, lo]), r = m.getContainer().getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }, [la, lo]); await page.mouse.click(x, y); await page.waitForTimeout(150); };
+const areaMapa = page => page.evaluate(() => { const m = document.getElementById('map').getBoundingClientRect(); return { w: Math.round(m.width), h: Math.round(m.height), pct: Math.round(m.width * m.height / (innerWidth * innerHeight) * 100) }; });
+(async () => {
+  const b = await chromium.launch();
+  /* ───── Escritorio ───── */
+  const page = await arranque(b, 1440, 900);
+  const a0 = await areaMapa(page); out('1. mapa en escritorio:', JSON.stringify(a0), '(antes de la nueva interfaz: 74 %) → ok:', a0.pct >= 62);
+  await page.click('#btnPanel'); await page.waitForTimeout(300); const a1 = await areaMapa(page); out('   con el panel oculto:', JSON.stringify(a1), '→ ok:', a1.pct > a0.pct);
+  await page.click('#btnPanel'); await page.waitForTimeout(200);
+  // barra superior
+  await page.fill('#nombre', 'Cabalgata de Reyes'); await page.dispatchEvent('#nombre', 'input'); const g1 = await page.textContent('#txtGuardado'); await page.waitForTimeout(600); const g2 = await page.textContent('#txtGuardado');
+  out('2. nombre →', await page.evaluate(() => window.__plano.S.p.nombre), '| chip:', g1, '→', g2, '| localidad:', await page.textContent('#chipLoc'));
+  // herramientas del mapa
+  await page.click('[data-act=herr-nombre]'); const av = await page.textContent('#aviso');
+  await page.click('[data-act=herr-trazo]'); const dib = await page.evaluate(() => !!window.__plano.S.dib); await clickLL(page, ...C.ll(1, 0)); await clickLL(page, ...C.ll(1, 4)); await page.click('[data-act=terminar]'); await page.waitForTimeout(400);
+  out('3. barra del mapa: sin trazo seleccionado →', JSON.stringify(av.slice(0, 38)), '| trazo activa el dibujo:', dib, '| trazos:', await page.evaluate(() => window.__plano.S.p.trazos.length));
+  await page.click('[data-act=herr-nombre]'); const n1 = await page.evaluate(() => ({ tab: window.__plano.S.tab, col: window.__plano.S.colocar && window.__plano.S.colocar.k }));
+  await page.keyboard.press('Escape'); await page.click('[data-act=herr-senal]'); const n2 = await page.evaluate(() => window.__plano.S.tab);
+  await page.click('[data-act=herr-cuadro]'); const n3 = await page.evaluate(() => window.__plano.S.colocar && window.__plano.S.colocar.k); await page.keyboard.press('Escape');
+  out('   nombre →', JSON.stringify(n1), '| señal →', n2, '| cuadro →', n3);
+  // atajos de teclado
+  await page.mouse.click(5, 880); await page.keyboard.press('s'); const k1 = await page.evaluate(() => window.__plano.S.tab); await page.keyboard.press('e'); const k2 = await page.evaluate(() => window.__plano.S.tab); await page.keyboard.press('t'); const k3 = await page.evaluate(() => !!window.__plano.S.dib); await page.click('[data-act=cancelar]');
+  out('4. atajos: S →', k1, '| E →', k2, '| T → dibujo', k3);
+  // barra de estado
+  await page.mouse.move(700, 450); await page.waitForTimeout(100);
+  out('5. barra de estado:', await page.textContent('#stCoord'), '| zoom', await page.textContent('#stZoom'), '| red:', (await page.textContent('#stRed')).trim(), '| proporción:', (await page.textContent('#stEsc')).trim());
+  // Mis planos: miniatura y búsqueda
+  await page.click('[data-act=tab][data-t=planos]'); await page.click('[data-act=bib-guardar]'); await page.waitForTimeout(500);
+  const m1 = await page.evaluate(() => { const i = document.querySelector('.tarj .mini img'); return i ? i.src.slice(0, 22) + '… (' + Math.round(i.src.length / 1024) + ' KB)' : null; });
+  await page.fill('#filtroPlanos', 'zzz'); const f1 = await page.evaluate(() => document.querySelectorAll('.tarj').length); await page.fill('#filtroPlanos', 'cabalgata'); const f2 = await page.evaluate(() => document.querySelectorAll('.tarj').length);
+  out('6. Mis planos: vista previa', m1, '| búsqueda «zzz» →', f1, '| «cabalgata» →', f2); await page.screenshot({ path: SC + '/150-planos.png' });
+  // Antes de publicar
+  await page.click('[data-act=tab][data-t=exportar]'); await page.waitForTimeout(300); const c1 = await page.evaluate(() => [...document.querySelectorAll('#chequeos .chk')].map(x => x.textContent.replace(/\s+/g, ' ').slice(0, 60)));
+  await page.evaluate(() => window.__plano.map.setView([40.2, -5.7], 15)); await page.waitForTimeout(500); const c2 = await page.evaluate(() => [...document.querySelectorAll('#chequeos .chk')].map(x => x.textContent.replace(/\s+/g, ' ').slice(0, 50)).filter(x => /fuera/.test(x)));
+  out('7. Antes de publicar:', c1.length, 'comprobaciones; con el mapa lejos →', JSON.stringify(c2)); await page.evaluate(() => window.__plano.map.setView([38.9565 + 0.0008 * 2, -5.8612], 16.6)); await page.waitForTimeout(300);
+  await page.screenshot({ path: SC + '/151-exportar.png' });
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=png]')]); out('   descarga PNG:', dl.suggestedFilename());
+  // tema oscuro
+  await page.click('#btnTema'); const t1 = await page.evaluate(() => document.documentElement.getAttribute('data-tema')); await page.screenshot({ path: SC + '/152-oscuro.png' });
+  await page.reload(); await page.waitForFunction(() => window.__plano && window.__plano.net.ready); out('8. tema oscuro:', t1, '| tras recargar:', await page.evaluate(() => document.documentElement.getAttribute('data-tema')));
+  await page.click('#btnTema');
+  /* ───── Móvil ───── */
+  const mov = await arranque(b, 390, 844, { hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const am = await areaMapa(mov); const rail = await mov.evaluate(() => { const r = document.getElementById('rail').getBoundingClientRect(); return { y: Math.round(r.top), h: Math.round(r.height), w: Math.round(r.width) }; });
+  out('9. móvil:', JSON.stringify(am), '| barra de herramientas abajo:', JSON.stringify(rail), '| desborda en horizontal:', await mov.evaluate(() => document.documentElement.scrollWidth > innerWidth));
+  await mov.click('[data-act=herr-trazo]'); await clickLL(mov, ...C.ll(1, 0)); await clickLL(mov, ...C.ll(1, 4)); await mov.click('[data-act=terminar]'); await mov.waitForTimeout(400);
+  out('   dibujar un trazo en móvil → trazos:', await mov.evaluate(() => window.__plano.S.p.trazos.length)); await mov.screenshot({ path: SC + '/153-movil.png' });
+  await mov.click('[data-act=tab][data-t=senales]'); await mov.waitForTimeout(200); await mov.screenshot({ path: SC + '/154-movil-senales.png' });
+  out('ERRORES:', JSON.stringify(errs)); await b.close(); srv.close();
+})();

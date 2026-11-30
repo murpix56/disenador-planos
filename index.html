@@ -4,31 +4,52 @@
 <meta charset="utf-8">
 <title>Diseñador de planos</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101828">
+<meta name="theme-color" content="#0a1a33">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261108u">
+<link rel="stylesheet" href="style.css?v=20261108v">
 </head>
 <body>
 <div id="app">
-  <aside id="side">
-    <header class="sh">
-      <div class="logo"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e6e6e6"/><path d="M0 11h32M0 21h32M11 0v32M22 0v32" stroke="#fff" stroke-width="3.2"/><path d="M5 26l8-3 6-9 8-4" fill="none" stroke="#16a34a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>Diseñador de planos</b><small>Policía Local · Don Benito</small></div></div>
-      <div class="fila2"><input id="nombre" class="txt" aria-label="Nombre del plano" placeholder="Nombre del plano"><button id="btnUndo" class="ico cuad" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button id="btnRedo" class="ico cuad" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled>↷</button></div>
-    </header>
-    <nav id="tabs" class="tabs"></nav>
-    <div id="panel" class="pbody"></div>
-  </aside>
+  <header id="top">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#12294d"/><path d="M0 11h32M0 21h32M11 0v32M22 0v32" stroke="#27436f" stroke-width="2.6"/><path d="M5 26l8-3 6-9 8-4" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="10" r="2.6" fill="#c9a24a"/></svg></div>
+    <div class="ttl"><small>Policía Local · Don Benito</small>
+      <div class="ttlr"><input id="nombre" class="nom" aria-label="Nombre del plano" placeholder="Nombre del plano"><span id="chipGuardado" class="chip ok" title="El plano se guarda solo en este navegador"><span class="pt"></span><span id="txtGuardado">Guardado</span></span></div></div>
+    <span class="sp"></span>
+    <span id="chipLoc" class="chip acc" title="Localidad cuyo callejero está cargado"></span>
+    <span class="sepv"></span>
+    <button id="btnUndo" class="ib" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button id="btnRedo" class="ib" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled>↷</button>
+    <span class="sepv"></span>
+    <button id="btnPlanos" class="btn" data-act="ir-planos" title="Mis planos guardados"><i data-ic="folder"></i><span>Mis planos</span></button>
+    <button id="btnExp" class="btn pri" data-act="ir-exportar" title="Exportar imagen (E)"><i data-ic="download"></i><span>Exportar</span></button>
+  </header>
+  <div id="rail">
+    <nav id="tabs" class="tabs" aria-label="Herramientas"></nav>
+    <div class="railx"><button id="btnPanel" title="Ocultar o mostrar el panel" aria-label="Ocultar o mostrar el panel"><i data-ic="panel"></i></button><button id="btnTema" title="Tema claro u oscuro" aria-label="Tema claro u oscuro"><i data-ic="luna"></i></button></div>
+  </div>
+  <aside id="side"><div id="panel" class="pbody"></div></aside>
   <main class="mapa">
     <div id="map"></div>
     <div id="marco" class="marco" hidden></div>
+    <div id="herr" class="flot herr" aria-label="Herramientas del mapa">
+      <button data-act="herr-trazo" title="Dibujar un trazo (T)"><i data-ic="ruta"></i><span>Trazo</span></button>
+      <button data-act="herr-nombre" title="Añadir un nombre de calle (N)"><i data-ic="texto"></i><span>Nombre</span></button>
+      <button data-act="herr-senal" title="Poner una señal u objeto (S)"><i data-ic="senal"></i><span>Señal</span></button>
+      <button data-act="herr-cuadro" title="Añadir un cuadro de texto"><i data-ic="nota"></i><span>Cuadro</span></button>
+      <span class="sepv"></span>
+      <button data-act="encuadrar" title="Encuadrar el plano"><i data-ic="encuadre"></i></button>
+      <button data-act="ir-exportar" title="Marco de exportación (E)"><i data-ic="marco"></i></button>
+    </div>
     <div id="aviso" class="aviso" role="status"></div>
   </main>
+  <footer id="status">
+    <span id="stRed" class="ok">● Callejero</span><span id="stCoord">Lat — · Lon —</span><span>Zoom <b id="stZoom">—</b></span><span id="stEsc"></span>
+    <span class="sp"></span><span>Atajos: <b>T</b> trazo · <b>N</b> nombre · <b>S</b> señal · <b>E</b> exportar · <b>Ctrl+Z</b> deshacer</span><span>Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
+  </footer>
 </div>
 <input type="file" id="fileProy" accept=".json,application/json" hidden>
-<script src="boot.js?v=20261108u"></script>
+<script src="boot.js?v=20261108v"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="js/app.js?v=20261108u"></script>
+<script type="module" src="js/app.js?v=20261108v"></script>
 </body>
 </html>

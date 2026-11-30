@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261108u';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261108u';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261108u';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261108v';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261108v';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261108v';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -22,16 +22,22 @@ function cargar() { try { const j = JSON.parse(lsGet(PROY_KEY, 'null')); if (j &
 const hist = { pila: [], pos: -1, ult: '' };
 function tomarFoto() { const j = JSON.stringify(S.p); if (j === hist.ult) return; hist.pila = hist.pila.slice(0, hist.pos + 1); hist.pila.push(j); if (hist.pila.length > 60) hist.pila.shift(); hist.pos = hist.pila.length - 1; hist.ult = j; }
 function actualizarHist() { const u = document.getElementById('btnUndo'), r = document.getElementById('btnRedo'); if (u) u.disabled = hist.pos <= 0; if (r) r.disabled = hist.pos >= hist.pila.length - 1; }
-let tg = 0; const guardar = () => { clearTimeout(tg); tg = setTimeout(() => { lsSet(PROY_KEY, JSON.stringify(S.p)); tomarFoto(); actualizarHist(); if (S.p.libId && leerBib().some(x => x.id === S.p.libId)) guardarEnBib(true); }, 350); };
+function setGuardado(ok) { const c = $('#chipGuardado'), t = $('#txtGuardado'); if (!c) return; c.className = 'chip ' + (ok ? 'ok' : 'warn'); t.textContent = ok ? 'Guardado · ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : 'Guardando…'; }
+let tg = 0; const guardar = () => { setGuardado(false); clearTimeout(tg); tg = setTimeout(() => { lsSet(PROY_KEY, JSON.stringify(S.p)); tomarFoto(); actualizarHist(); if (S.p.libId && leerBib().some(x => x.id === S.p.libId)) guardarEnBib(true); setGuardado(true); }, 350); };
 
 /* ───────── Mis planos (lista guardada en este navegador) ───────── */
 const BIB_KEY = 'plano.biblioteca.v1';
 function leerBib() { try { const j = JSON.parse(lsGet(BIB_KEY, '[]')); return Array.isArray(j) ? j : []; } catch { return []; } }
 function escribirBib(l) { if (!lsSet(BIB_KEY, JSON.stringify(l))) aviso('No hay espacio en el navegador para guardar. Usa «Guardar archivo».'); }
 const vistaMapa = () => { const c = map.getCenter(); return { lat: c.lat, lng: c.lng, zoom: map.getZoom() }; };
+/* Vista previa pequeña del plano (solo con fondos que se dibujan en el lienzo) */
+function miniatura() {
+  if (!['gris', 'tierra'].includes(S.p.base) || !net.ready) return null;
+  try { const c = map.getCenter(), m = merc(c.lat, c.lng), w = Math.min(map.getSize().x, 720); return imagen(S.p, m[0], m[1], map.getZoom(), w, 300, 188).toDataURL('image/jpeg', 0.6); } catch { return null; }
+}
 function guardarEnBib(silencio) {
-  const l = leerBib(); if (!S.p.libId) S.p.libId = uid();
-  const e = { id: S.p.libId, nombre: S.p.nombre || 'Plano sin título', fecha: Date.now(), p: JSON.parse(JSON.stringify(S.p)), vista: vistaMapa() };
+  const l = leerBib(); if (!S.p.libId) S.p.libId = uid(); const prev = l.find(x => x.id === S.p.libId);
+  const e = { id: S.p.libId, nombre: S.p.nombre || 'Plano sin título', fecha: Date.now(), p: JSON.parse(JSON.stringify(S.p)), vista: vistaMapa(), mini: miniatura() || (prev && prev.mini) || null };
   const i = l.findIndex(x => x.id === e.id); if (i >= 0) l[i] = e; else l.unshift(e);
   escribirBib(l); if (!silencio) { lsSet(PROY_KEY, JSON.stringify(S.p)); aviso('Plano guardado en «Mis planos»'); render(); }
 }
@@ -223,9 +229,19 @@ function quitarSel() {
   else if (S.sel.nota) { S.p.notas = S.p.notas.filter(n => n.id !== S.sel.nota); S.sel.nota = null; }
   else return; guardar(); render(); redibujar();
 }
+/* Herramientas rápidas (barra del mapa y atajos de teclado) */
+function herramienta(h) {
+  if (S.dib) return;
+  if (h === 'trazo') { S.dib = nuevoBorrador(); S.sel = { ...selVacio(), trazo: S.sel.trazo }; S.colocar = null; render(); redibujar(); if (!net.ready) aviso('El callejero no está cargado: trazado libre'); }
+  else if (h === 'nombre') { if (!selTrazoObj()) { aviso('Selecciona primero un trazo (en «Trazos» o pulsándolo en el mapa)'); return; } S.tab = 'nombres'; S.colocar = { k: 'label' }; render(); }
+  else if (h === 'senal') { S.tab = 'senales'; S.colocar = null; render(); redibujar(); }
+  else if (h === 'cuadro') { S.tab = 'senales'; S.colocar = { k: 'nota' }; render(); }
+  else if (h === 'planos' || h === 'exportar') { S.tab = h; S.colocar = null; render(); redibujar(); }
+}
 document.addEventListener('keydown', ev => {
   if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
   const ctrl = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
+  if (!ctrl && !ev.altKey && !ev.shiftKey && !S.dib) { const h = { t: 'trazo', n: 'nombre', s: 'senal', e: 'exportar' }[k]; if (h) { ev.preventDefault(); herramienta(h); } }
   if (ev.key === 'Escape') { if (S.dib) cancelarDibujo(); S.colocar = null; render(); }
   if (ev.key === 'Delete' || ev.key === 'Backspace') quitarSel();
   if (ctrl && k === 'z') { ev.preventDefault(); if (S.dib) deshacer(); else if (ev.shiftKey) rehacerProy(); else deshacerProy(); }
@@ -335,30 +351,59 @@ function vistaSenales() {
       <div class="lbl">Qué aparece</div>${filasLeyenda(S.p).map(f => `<label class="ck"><input type="checkbox" data-lk="${esc(f.key)}" ${(L.ocultos || []).includes(f.key) ? '' : 'checked'}><span>${esc(f.txt)}</span></label>`).join('') || '<p class="mut small">Aún no hay nada que mostrar.</p>'}
       ${rg('le', 'tam', 'Tamaño del texto', 10, 30, 1, L.tam)}${cl('le', 'borde', 'Color del borde', L.borde)}<p class="mut small">Se rellena sola con los trazos, el sentido de la marcha y las señales usadas; desmarca lo que no quieras. Se coloca dentro del marco de la pestaña Exportar.</p></div>` : ''}`;
 }
+/* Lista «Antes de publicar»: comprobaciones rápidas antes de descargar la imagen */
+function chequeosExport() {
+  const f = S.marco, filas = [], L = S.p.leyenda, nom = (S.p.nombre || '').trim(), exportable = S.p.base === 'gris' || S.p.base === 'tierra';
+  filas.push(nom && nom !== 'Plano sin título' ? ['ok', 'Nombre del plano', '«' + esc(nom) + '»'] : ['w', 'Ponle un nombre al plano', 'Es el nombre del archivo que se descarga.']);
+  if (f.on && f.px && f.px.w) {
+    const sz = map.getSize(), x0 = (sz.x - f.px.w) / 2, y0 = (sz.y - f.px.h) / 2, en = q => { const p = map.latLngToContainerPoint([q[0], q[1]]); return p.x >= x0 && p.x <= x0 + f.px.w && p.y >= y0 && p.y <= y0 + f.px.h; };
+    let total = 0, dentro = 0; const cuenta = ok => { total++; if (ok) dentro++; };
+    for (const t of S.p.trazos) if (t.visible !== false) { if (t.segs.length) cuenta(t.segs.flat().some(en)); for (const l of t.etiquetas) if (l.visible !== false) cuenta(en([l.lat, l.lon])); }
+    for (const m of S.p.marcas) cuenta(en([m.lat, m.lon])); for (const n of S.p.notas) cuenta(en([n.lat, n.lon]));
+    const fuera = total - dentro;
+    filas.push(!total ? ['w', 'Todavía no hay nada en el plano', 'Dibuja un trazo o pon una señal.'] : fuera ? ['w', fuera + ' elemento' + (fuera === 1 ? '' : 's') + ' fuera del marco', 'Pulsa «Encuadrar el plano» o mueve el mapa.'] : ['ok', 'Todo está dentro del marco', total + ' elementos visibles']);
+  } else filas.push(['w', 'El marco está oculto', 'Actívalo para comprobar qué entra en la imagen.']);
+  filas.push(L.on ? ['ok', 'Leyenda activa', filasLeyenda(S.p).filter(x => !(L.ocultos || []).includes(x.key)).length + ' filas'] : ['ok', 'Sin leyenda', 'Puedes activarla en Señales.']);
+  if (!exportable) filas.push(['w', 'Este fondo no se puede descargar', 'Cambia a «Gris y blanco» o «Beige», o usa la captura de pantalla.']);
+  filas.push(['w', 'Atribución del mapa', 'La imagen no incluye «© OpenStreetMap». Añádelo al texto de la publicación.']);
+  return filas.map(([t, h, s]) => `<div class="chk"><span class="b ${t}">${t === 'ok' ? '✓' : '!'}</span><div>${h}<small>${s}</small></div></div>`).join('');
+}
+function actualizarChequeos() { const e = $('#chequeos'); if (e) e.innerHTML = chequeosExport(); }
 function vistaExportar() {
-  const f = S.marco, gris = S.p.base === 'gris' || S.p.base === 'tierra', bib = leerBib(), enLista = !!S.p.libId && bib.some(x => x.id === S.p.libId);
+  const f = S.marco, gris = S.p.base === 'gris' || S.p.base === 'tierra';
   return `<h3>Imagen para redes</h3>
     <div class="seg g2">${FORMATOS.map(([k, l]) => `<button data-act="fmt" data-f="${k}" class="${f.fmt === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     ${ck('mar', 'on', 'Mostrar el marco en el mapa', f.on)}
     <p class="mut small">Mueve y acerca el mapa para que lo que quieres quede dentro del marco. Se descargará solo esa zona.</p>
     <div class="btns"><button class="btn" data-act="encuadrar">Encuadrar el plano</button><button class="btn" data-act="copiar" ${gris ? '' : 'disabled'}>Copiar imagen</button></div>
     <button class="btn pri big" data-act="png" ${gris ? '' : 'disabled'}>Descargar PNG</button>
-    ${gris ? '' : '<p class="mut small">Cambia a «Gris y blanco» o «Beige» en la pestaña Plano para descargar la imagen.</p>'}
-    <h3>Mis planos</h3>
+    <h3>Antes de publicar</h3><div id="chequeos">${chequeosExport()}</div>`;
+}
+/* Galería «Mis planos» */
+function galeria() {
+  const q = (S.filtroPlanos || '').trim().toLowerCase(), bib = leerBib().filter(e => !q || e.nombre.toLowerCase().includes(q));
+  if (!bib.length) return `<p class="vacio" style="grid-column:1/-1">${q ? 'Ningún plano coincide con la búsqueda.' : 'Todavía no has guardado ningún plano.'}</p>`;
+  return bib.map(e => `<article class="tarj${e.id === S.p.libId ? ' on' : ''}" data-act="bib-abrir" data-id="${e.id}" title="Abrir este plano"><div class="mini">${e.mini ? `<img src="${e.mini}" alt="">` : '<span class="sinmini">Sin vista previa</span>'}<div class="acc"><button data-act="bib-dup" data-id="${e.id}" title="Duplicar" aria-label="Duplicar">⧉</button><button class="dng" data-act="bib-borrar" data-id="${e.id}" title="Borrar" aria-label="Borrar">✕</button></div></div><div class="inf"><b>${esc(e.nombre)}</b><small>${esc(fechaCorta(e.fecha))} · ${e.p.trazos.length} trazo${e.p.trazos.length === 1 ? '' : 's'}</small></div></article>`).join('');
+}
+function vistaPlanos() {
+  const enLista = !!S.p.libId && leerBib().some(x => x.id === S.p.libId);
+  return `<h2>Mis planos</h2>
     <div class="card"><button class="btn pri big" data-act="bib-guardar">${enLista ? 'Actualizar en «Mis planos»' : 'Guardar en «Mis planos»'}</button>
       <p class="mut small">${enLista ? 'Este plano está en la lista y se actualiza solo con cada cambio, incluida la zona del mapa.' : 'Ponle un nombre claro arriba y guárdalo. Después se mantiene al día solo y podrás volver a él cuando quieras.'}</p></div>
-    ${bib.length ? `<div class="lista">${bib.map(e => `<div class="fila${e.id === S.p.libId ? ' on' : ''}" data-act="bib-abrir" data-id="${e.id}" title="Abrir este plano"><div class="pl"><b>${esc(e.nombre)}</b><small>${esc(fechaCorta(e.fecha))} · ${e.p.trazos.length} trazo${e.p.trazos.length === 1 ? '' : 's'}</small></div><button class="ico" data-act="bib-dup" data-id="${e.id}" title="Duplicar" aria-label="Duplicar">⧉</button><button class="ico dng" data-act="bib-borrar" data-id="${e.id}" title="Borrar" aria-label="Borrar">✕</button></div>`).join('')}</div>` : '<p class="vacio">Todavía no has guardado ningún plano.</p>'}
+    <input id="filtroPlanos" class="txt" type="search" placeholder="Buscar en mis planos…" value="${esc(S.filtroPlanos || '')}" autocomplete="off" aria-label="Buscar en mis planos">
+    <div class="gal" id="galeria">${galeria()}</div>
     <h3>Archivo y plano nuevo</h3>
     <div class="btns"><button class="btn" data-act="guardar-arch">Guardar archivo</button><button class="btn" data-act="abrir-arch">Abrir archivo</button><button class="btn dng" data-act="nuevo-proy">Plano nuevo</button></div>
     <p class="mut small">El archivo (.json) sirve de copia de seguridad o para llevar el plano a otro equipo.</p>`;
 }
-const ICONOS_TAB = { plano: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>', trazos: '<path d="M4 19c5 0 3-7 8-7s3-7 8-7"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="5" r="1.5"/>', nombres: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', senales: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.4"/>', exportar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>' };
-const TABS = [['plano', 'Plano'], ['trazos', 'Trazos'], ['nombres', 'Nombres'], ['senales', 'Señales'], ['exportar', 'Exportar']];
+const ICONOS_TAB = { planos: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>', plano: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>', trazos: '<path d="M4 19c5 0 3-7 8-7s3-7 8-7"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="5" r="1.5"/>', nombres: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', senales: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.4"/>', exportar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>' };
+const TABS = [['plano', 'Plano'], ['trazos', 'Trazos'], ['nombres', 'Nombres'], ['senales', 'Señales'], ['planos', 'Planos'], ['exportar', 'Exportar']];
 function render() {
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-t="${k}" class="${S.tab === k && !S.dib ? 'on' : ''}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS_TAB[k]}</svg><span>${l}</span></button>`).join('');
-  $('#tabs').hidden = !!S.dib;
-  panel.innerHTML = S.dib ? vistaDibujo() : ({ plano: vistaPlano, trazos: vistaTrazos, nombres: vistaNombres, senales: vistaSenales, exportar: vistaExportar })[S.tab]();
-  $('#nombre').value = S.p.nombre; actualizarMarco();
+  $('#tabs').classList.toggle('bloq', !!S.dib); $('#herr').classList.toggle('bloq', !!S.dib);
+  panel.innerHTML = S.dib ? vistaDibujo() : ({ plano: vistaPlano, trazos: vistaTrazos, nombres: vistaNombres, senales: vistaSenales, planos: vistaPlanos, exportar: vistaExportar })[S.tab]();
+  $('#nombre').value = S.p.nombre; actualizarMarco(); actualizarEstado();
+  document.querySelectorAll('#herr [data-act]').forEach(b => b.classList.toggle('on', { 'herr-trazo': !!S.dib, 'herr-nombre': !!(S.colocar && S.colocar.k === 'label'), 'herr-senal': S.tab === 'senales' && !S.colocar, 'herr-cuadro': !!(S.colocar && S.colocar.k === 'nota') }[b.dataset.act] || false));
 }
 
 /* ───────── Acciones ───────── */
@@ -368,6 +413,7 @@ panel.addEventListener('input', ev => {
   const e = ev.target;
   if (e.id === 'irCalle') { $('#listaCalles').innerHTML = searchStreets(e.value).map(n => `<option value="${esc(n)}">`).join(''); const b = streetBounds(e.value); if (b) map.fitBounds(b, { padding: [40, 40], maxZoom: 18 }); return; }
   if (e.dataset.base) { S.p.base = e.value; aplicarBase(); guardar(); render(); return; }
+  if (e.id === 'filtroPlanos') { S.filtroPlanos = e.value; const g = $('#galeria'); if (g) g.innerHTML = galeria(); return; }
   if (e.id === 'zonaTxt') return;
   if (e.dataset.cat) { S.catSenal = e.value; render(); return; }
   if (e.id === 'abrev') { S.abreviar = e.checked; return; }
@@ -390,6 +436,12 @@ const alClic = ev => {
   const act = b.dataset.act, d = S.dib, t = selTrazoObj();
   switch (act) {
     case 'tab': S.tab = b.dataset.t; render(); redibujar(); break;
+    case 'ir-planos': herramienta('planos'); break;
+    case 'ir-exportar': herramienta('exportar'); break;
+    case 'herr-trazo': herramienta('trazo'); break;
+    case 'herr-nombre': herramienta('nombre'); break;
+    case 'herr-senal': herramienta('senal'); break;
+    case 'herr-cuadro': herramienta('cuadro'); break;
     case 'base': S.p.base = b.dataset.b; aplicarBase(); guardar(); render(); break;
     case 'tierra-def': S.p.tierra = nuevoProyecto().tierra; guardar(); render(); redibujar(); break;
     case 'gris-def': S.p.gris = nuevoProyecto().gris; aplicarBase(); guardar(); render(); break;
@@ -433,14 +485,14 @@ const alClic = ev => {
     case 'bib-guardar': guardarEnBib(); break;
     case 'bib-abrir': abrirDeBib(b.dataset.id); break;
     case 'bib-dup': duplicarBib(b.dataset.id); break;
-    case 'bib-borrar': if (b.dataset.ok) borrarDeBib(b.dataset.id); else { b.dataset.ok = '1'; b.textContent = '¿Seguro?'; setTimeout(() => { b.dataset.ok = ''; b.textContent = '✕'; }, 3000); } break;
+    case 'bib-borrar': if (b.dataset.ok) borrarDeBib(b.dataset.id); else { b.dataset.ok = '1'; b.textContent = '¿Seguro?'; b.style.width = 'auto'; b.style.padding = '0 8px'; setTimeout(() => { b.dataset.ok = ''; b.textContent = '✕'; b.style.width = ''; b.style.padding = ''; }, 3000); } break;
     case 'guardar-arch': descargar(new Blob([JSON.stringify(S.p, null, 1)], { type: 'application/json' }), (S.p.nombre || 'plano') + '.json'); break;
     case 'abrir-arch': $('#fileProy').click(); break;
     case 'nuevo-proy': if (b.dataset.ok) { S.p = nuevoProyecto(); S.sel = { trazo: null, label: null }; guardar(); aplicarBase(); render(); redibujar(); } else { b.dataset.ok = '1'; b.textContent = 'Pulsa otra vez para borrar todo'; setTimeout(() => { b.dataset.ok = ''; b.textContent = 'Plano nuevo'; }, 3000); } break;
   }
 };
 panel.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'zonaTxt' && ev.target.value.trim()) cambiarZona(ev.target.value.trim()); });
-panel.addEventListener('click', alClic); $('#tabs').addEventListener('click', alClic);
+panel.addEventListener('click', alClic); $('#tabs').addEventListener('click', alClic); $('#top').addEventListener('click', alClic); $('#herr').addEventListener('click', alClic);
 $('#fileProy').addEventListener('change', async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   try { const j = JSON.parse(await f.text()); if (!j || !Array.isArray(j.trazos)) throw new Error('No es un plano'); delete j.libId; S.p = normalizar(j); S.sel = { trazo: null, label: null }; guardar(); aplicarBase(); render(); redibujar(); aviso('Plano abierto'); }
@@ -477,7 +529,24 @@ function irAZona(z) {
   setZona(z); map.setView(z.center, 16, { animate: false }); S.netTxt = 'Callejero: descargando…'; render(); redibujar();
   loadNet(true, estadoCalles).then(ok => { render(); redibujar(); if (ok) aviso('Callejero de ' + z.nombre + ' listo'); if (ok && S.p.base === 'tierra') loadVerdes(true).then(() => redibujar()); });
 }
-function estadoCalles(txt) { S.netTxt = txt; if (S.tab === 'plano' && !S.dib) { const e = panel.querySelector('.mut.small'); if (e && !panel.querySelector('#irCalle:focus')) render(); } }
+function estadoCalles(txt) { S.netTxt = txt; actualizarEstado(); if (S.tab === 'plano' && !S.dib) { const e = panel.querySelector('.mut.small'); if (e && !panel.querySelector('#irCalle:focus')) render(); } }
+/* ───────── Barra de estado, iconos, tema y panel ───────── */
+const ICONOS = { folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z', download: 'M12 4v11M7 10l5 5 5-5M5 20h14', panel: 'M4 5h16v14H4zM9 5v14', luna: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
+  sol: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', ruta: 'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h5a4 4 0 004-4V9',
+  texto: 'M5 7V5h14v2M12 5v14M9 19h6', senal: 'M12 4l9 16H3zM12 10v4M12 17v.4', nota: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5', encuadre: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', marco: 'M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14' };
+function pintarIconos() { document.querySelectorAll('i[data-ic]').forEach(e => { e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONOS[e.dataset.ic] || '') + '"/></svg>'; }); }
+function actualizarEstado() {
+  const r = $('#stRed'); if (r) { r.textContent = '● ' + S.netTxt; r.className = /^Sin /.test(S.netTxt) ? 'bad' : /descargando|Cargando/i.test(S.netTxt) ? '' : 'ok'; }
+  const e = $('#stEsc'); if (e) e.innerHTML = S.p.escala && S.p.escala.on ? 'Proporción · ref. <b>' + (S.p.escala.zref == null ? '—' : (+S.p.escala.zref).toFixed(1).replace('.', ',')) + '</b>' : '';
+  const l = $('#chipLoc'); if (l) l.textContent = CFG.nombre + (net.ready ? ' · ' + net.nways.toLocaleString('es-ES') + ' vías' : '');
+  const z = $('#stZoom'); if (z) z.textContent = map.getZoom().toFixed(2).replace('.', ',');
+}
+function aplicarTema(t) { const d = document.documentElement; if (t === 'oscuro') d.setAttribute('data-tema', 'oscuro'); else d.removeAttribute('data-tema'); const i = $('#btnTema i'); if (i) { i.dataset.ic = t === 'oscuro' ? 'sol' : 'luna'; pintarIconos(); } lsSet('plano.tema', t); }
+$('#btnTema').onclick = () => aplicarTema(document.documentElement.hasAttribute('data-tema') ? 'claro' : 'oscuro');
+$('#btnPanel').onclick = () => $('#app').classList.toggle('sinpanel');
+map.on('mousemove', ev => { const c = $('#stCoord'); if (c) c.textContent = 'Lat ' + ev.latlng.lat.toFixed(5) + ' · Lon ' + ev.latlng.lng.toFixed(5); });
+map.on('zoomend moveend', () => { actualizarEstado(); if (S.tab === 'exportar' && !S.dib) actualizarChequeos(); });
+pintarIconos(); aplicarTema(lsGet('plano.tema', 'claro'));
 aplicarBase(); render(); tomarFoto(); actualizarHist();
 $('#btnUndo').onclick = deshacerProy; $('#btnRedo').onclick = rehacerProy;
 loadNet(false, estadoCalles).then(() => { render(); redibujar(); });

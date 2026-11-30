@@ -26,8 +26,8 @@ Herramienta **personal** (de un subinspector de la Policía Local de Don Benito)
 - Señal de «plaza de movilidad reducida» (silla de ruedas, `minusvalido`). Selector de fondo con cuadrito de muestra.
 - Señal de «dirección obligatoria» (flecha blanca en círculo azul; se orienta con el giro).
 - Señales con giro (`marca.rot`, deslizador y botones de 90°).
-- **Mis planos**: lista de planos guardados en el navegador (`plano.biblioteca.v1`, con la vista del mapa); un plano guardado se actualiza solo. Más archivo `.json`.
-- Interfaz: pestañas con icono, tarjetas, interruptores y desplegables con el mismo estilo.
+- **Mis planos** (pestaña Planos): galería de planos guardados en el navegador (`plano.biblioteca.v1`, con la vista del mapa); un plano guardado se actualiza solo. Más archivo `.json`.
+- **Interfaz** (rediseño profesional, medido contra la anterior): barra superior (nombre editable, chip «Guardado», localidad, deshacer/rehacer, «Mis planos», «Exportar»), **barra lateral de herramientas** (Plano, Trazos, Nombres, Señales, Planos, Exportar; en móvil pasa abajo), **panel contextual** (se puede ocultar con el botón de la barra lateral), **barra de herramientas flotante sobre el mapa** (Trazo, Nombre, Señal, Cuadro, Encuadrar, Marco) con **atajos** T/N/S/E, **barra de estado** (callejero, coordenadas, zoom, proporción, atribución OSM), **tema oscuro** (`data-tema="oscuro"`, variables CSS en style.css; se guarda en `plano.tema`). El mapa ocupa ≥ 65 % de la pantalla en escritorio (87 % con el panel oculto). Pestaña **Planos**: galería con vista previa (`mini`, JPEG pequeño que se guarda en la biblioteca) y búsqueda. Pestaña Exportar: lista «Antes de publicar» (`chequeosExport`). Estructura HTML: `#top`, `#rail` (`#tabs`), `#side` (`#panel`), `.mapa` (`#map`, `#herr`), `#status`.
 - Deshacer/rehacer (historial de 60 pasos), guardado automático en el navegador y archivo `.json` (guardar/abrir).
 
 ## Arquitectura
@@ -45,7 +45,7 @@ Herramienta **personal** (de un subinspector de la Policía Local de Don Benito)
 5. Publicar = commit + `git push origin main`, sin PR salvo que lo pida.
 
 ## Pruebas
-`pruebas/LEEME.md`: `node pruebas/plano.js` y `node pruebas/plano2.js` (Playwright, callejero simulado). Terminan con `ERRORES: []`.
+`pruebas/LEEME.md`: `node pruebas/plano.js` … `plano6.js` (Playwright, callejero simulado; `plano6.js` cubre la interfaz, el tema oscuro y el móvil). Terminan con `ERRORES: []`.
 
 ## Visibilidad
 Repositorio y página públicos (GitHub Free). La página lleva `noindex, nofollow, noarchive` para que los buscadores no la indexen; no hay datos sensibles (los planos se guardan en el navegador del usuario). Hacerlo privado despublicaría Pages (ver conversación del 2026-11-08).
