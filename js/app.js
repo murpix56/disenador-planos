@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261108y';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261108y';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261108y';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261108z';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261108z';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261108z';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -398,12 +398,13 @@ function vistaPlanos() {
     <p class="mut small">El archivo (.json) sirve de copia de seguridad o para llevar el plano a otro equipo.</p>`;
 }
 const ICONOS_TAB = { planos: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>', plano: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>', trazos: '<path d="M4 19c5 0 3-7 8-7s3-7 8-7"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="5" r="1.5"/>', nombres: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', senales: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.4"/>', exportar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>' };
-const TABS = [['plano', 'Plano', ''], ['trazos', 'Trazos', ' (T)'], ['nombres', 'Nombres', ' (N)'], ['senales', 'Señales', ' (S)']];   /* Mis planos y Exportar están en la barra superior */
+const TABS = [['plano', 'Plano', ''], ['trazos', 'Trazos', ' (T)'], ['nombres', 'Nombres', ' (N)'], ['senales', 'Señales', ' (S)'], ['planos', 'Planos', ''], ['exportar', 'Exportar', ' (E)']];
 function render() {
-  $('#tabs').innerHTML = TABS.map(([k, l, at]) => `<button data-act="tab" data-t="${k}" title="${l}${at}" class="${S.tab === k && !S.dib ? 'on' : ''}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS_TAB[k]}</svg><span>${l}</span></button>`).join('');
-  $('#tabs').classList.toggle('bloq', !!S.dib); $('#btnPlanos').classList.toggle('act', S.tab === 'planos' && !S.dib); $('#btnExp').classList.toggle('act', S.tab === 'exportar' && !S.dib);
+  $('#tabs').innerHTML = TABS.map(([k, l, at]) => `${k === 'planos' ? '<span class="tsep"></span>' : ''}<button data-act="${k === 'planos' ? 'ir-planos' : k === 'exportar' ? 'ir-exportar' : 'tab'}" data-t="${k}" title="${k === 'planos' ? 'Mis planos' : l + at}" class="${S.tab === k && !S.dib ? 'on' : ''}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS_TAB[k]}</svg><span>${l}</span></button>`).join('');
+  $('#tabs').classList.toggle('bloq', !!S.dib);
   panel.innerHTML = S.dib ? vistaDibujo() : ({ plano: vistaPlano, trazos: vistaTrazos, nombres: vistaNombres, senales: vistaSenales, planos: vistaPlanos, exportar: vistaExportar })[S.tab]();
   $('#nombre').value = S.p.nombre; actualizarMarco(); actualizarEstado();
+  const nt = S.p.trazos.length, nn = S.p.trazos.reduce((n, t) => n + t.etiquetas.length, 0), no = S.p.marcas.length + S.p.notas.length; $('#resumen').textContent = nt + ' trazo' + (nt === 1 ? '' : 's') + ' · ' + nn + ' nombre' + (nn === 1 ? '' : 's') + ' · ' + no + ' objeto' + (no === 1 ? '' : 's');
 }
 
 /* ───────── Acciones ───────── */
@@ -488,7 +489,7 @@ const alClic = ev => {
   }
 };
 panel.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'zonaTxt' && ev.target.value.trim()) cambiarZona(ev.target.value.trim()); });
-panel.addEventListener('click', alClic); $('#tabs').addEventListener('click', alClic); $('#top').addEventListener('click', alClic);
+panel.addEventListener('click', alClic); $('#tabs').addEventListener('click', alClic);
 $('#fileProy').addEventListener('change', async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   try { const j = JSON.parse(await f.text()); if (!j || !Array.isArray(j.trazos)) throw new Error('No es un plano'); delete j.libId; S.p = normalizar(j); S.sel = { trazo: null, label: null }; guardar(); aplicarBase(); render(); redibujar(); aviso('Plano abierto'); }
@@ -527,7 +528,7 @@ function irAZona(z) {
 }
 function estadoCalles(txt) { S.netTxt = txt; actualizarEstado(); if (S.tab === 'plano' && !S.dib) { const e = panel.querySelector('.mut.small'); if (e && !panel.querySelector('#irCalle:focus')) render(); } }
 /* ───────── Barra de estado, iconos, tema y panel ───────── */
-const ICONOS = { chev: 'M15 6l-6 6 6 6', folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z', download: 'M12 4v11M7 10l5 5 5-5M5 20h14', panel: 'M4 5h16v14H4zM9 5v14', luna: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
+const ICONOS = { chev: 'M15 6l-6 6 6 6', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3', folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z', download: 'M12 4v11M7 10l5 5 5-5M5 20h14', panel: 'M4 5h16v14H4zM9 5v14', luna: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
   sol: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', senal: 'M12 4l9 16H3zM12 10v4M12 17v.4', nota: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5', encuadre: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', marco: 'M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14' };
 function pintarIconos() { document.querySelectorAll('i[data-ic]').forEach(e => { e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONOS[e.dataset.ic] || '') + '"/></svg>'; }); }
 function actualizarEstado() {

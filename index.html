@@ -7,27 +7,28 @@
 <meta name="theme-color" content="#0a1a33">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261108y">
+<link rel="stylesheet" href="style.css?v=20261108z">
 </head>
 <body>
 <div id="app">
-  <header id="top">
-    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#12294d"/><path d="M0 11h32M0 21h32M11 0v32M22 0v32" stroke="#27436f" stroke-width="2.6"/><path d="M5 26l8-3 6-9 8-4" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="10" r="2.6" fill="#c9a24a"/></svg></div>
-    <div class="ttl"><small>Policía Local · Don Benito</small>
-      <div class="ttlr"><input id="nombre" class="nom" aria-label="Nombre del plano" placeholder="Nombre del plano"><span id="chipGuardado" class="chip ok" title="El plano se guarda solo en este navegador"><span class="pt"></span><span id="txtGuardado">Guardado</span></span></div></div>
-    <span class="sp"></span>
-    <span id="chipLoc" class="chip acc" title="Localidad cuyo callejero está cargado"></span>
-    <span class="sepv"></span>
-    <button id="btnUndo" class="ib" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button id="btnRedo" class="ib" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled>↷</button>
-    <span class="sepv"></span>
-    <button id="btnPlanos" class="btn" data-act="ir-planos" title="Mis planos guardados"><i data-ic="folder"></i><span>Mis planos</span></button>
-    <button id="btnExp" class="btn pri" data-act="ir-exportar" title="Exportar imagen (E)"><i data-ic="download"></i><span>Exportar</span></button>
-    <button id="btnTema" class="ib" title="Tema claro u oscuro" aria-label="Tema claro u oscuro"><i data-ic="luna"></i></button>
-  </header>
   <div id="rail">
+    <div class="logo" title="Diseñador de planos"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#12294d"/><path d="M0 11h32M0 21h32M11 0v32M22 0v32" stroke="#27436f" stroke-width="2.6"/><path d="M5 26l8-3 6-9 8-4" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="10" r="2.6" fill="#c9a24a"/></svg></div>
     <nav id="tabs" class="tabs" aria-label="Herramientas"></nav>
+    <div class="rx">
+      <button id="btnUndo" class="rb" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><i data-ic="undo"></i></button>
+      <button id="btnRedo" class="rb" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled><i data-ic="redo"></i></button>
+      <button id="btnTema" class="rb" title="Tema claro u oscuro" aria-label="Tema claro u oscuro"><i data-ic="luna"></i></button>
+    </div>
   </div>
-  <aside id="side"><div id="panel" class="pbody"></div></aside>
+  <aside id="side">
+    <header id="cab">
+      <small>Policía Local · Don Benito</small>
+      <input id="nombre" class="nom" aria-label="Nombre del plano" placeholder="Nombre del plano">
+      <div class="cabf"><span id="chipGuardado" class="chip ok" title="El plano se guarda solo en este navegador"><span class="pt"></span><span id="txtGuardado">Guardado</span></span><span id="chipLoc" class="chip acc" title="Localidad cuyo callejero está cargado"></span></div>
+      <div id="resumen"></div>
+    </header>
+    <div id="panel" class="pbody"></div>
+  </aside>
   <main class="mapa">
     <button id="btnPanel" title="Ocultar el panel" aria-label="Ocultar o mostrar el panel"><i data-ic="chev"></i></button>
     <div id="map"></div>
@@ -36,8 +37,8 @@
   </main>
 </div>
 <input type="file" id="fileProy" accept=".json,application/json" hidden>
-<script src="boot.js?v=20261108y"></script>
+<script src="boot.js?v=20261108z"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="js/app.js?v=20261108y"></script>
+<script type="module" src="js/app.js?v=20261108z"></script>
 </body>
 </html>
