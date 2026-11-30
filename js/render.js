@@ -1,5 +1,5 @@
 /* Motor de dibujo: el MISMO código pinta la pantalla y la imagen que se descarga. */
-import { net, merc, manzanas } from './net.js?v=20261108w';
+import { net, merc, manzanas } from './net.js?v=20261108y';
 
 export const FUENTE = '"Montserrat","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 export const ESTILO_CARTEL = { color: '#1d5fb5', halo: '#ffffff', negrita: true, mayus: true, tam: 14 };
@@ -76,17 +76,19 @@ function flecha(ctx, x, y, ang, s, doble = false) {
   const L = s * (doble ? 2.2 : 1.5), sw = s * 0.42, hw = s, hl = s * 0.8;
   if (doble) { /* flecha con punta en los dos extremos: calle de doble sentido */
     ctx.beginPath(); ctx.moveTo(-L / 2, 0); ctx.lineTo(-L / 2 + hl, -hw / 2); ctx.lineTo(-L / 2 + hl, -sw / 2); ctx.lineTo(L / 2 - hl, -sw / 2); ctx.lineTo(L / 2 - hl, -hw / 2); ctx.lineTo(L / 2, 0);
-    ctx.lineTo(L / 2 - hl, hw / 2); ctx.lineTo(L / 2 - hl, sw / 2); ctx.lineTo(-L / 2 + hl, sw / 2); ctx.lineTo(-L / 2 + hl, hw / 2); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); return;
+    ctx.lineTo(L / 2 - hl, hw / 2); ctx.lineTo(L / 2 - hl, sw / 2); ctx.lineTo(-L / 2 + hl, sw / 2); ctx.lineTo(-L / 2 + hl, hw / 2); ctx.closePath(); if (ctx.lineWidth > 0) ctx.stroke(); ctx.fill(); ctx.restore(); return;
   }
   ctx.beginPath(); ctx.moveTo(-L / 2, -sw / 2); ctx.lineTo(L / 2 - hl, -sw / 2); ctx.lineTo(L / 2 - hl, -hw / 2); ctx.lineTo(L / 2, 0);
-  ctx.lineTo(L / 2 - hl, hw / 2); ctx.lineTo(L / 2 - hl, sw / 2); ctx.lineTo(-L / 2, sw / 2); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+  ctx.lineTo(L / 2 - hl, hw / 2); ctx.lineTo(L / 2 - hl, sw / 2); ctx.lineTo(-L / 2, sw / 2); ctx.closePath(); if (ctx.lineWidth > 0) ctx.stroke(); ctx.fill(); ctx.restore();
 }
 /* Zonas sin flechas (ancladas al mapa, en metros) convertidas a píxeles de esta vista */
 const zonasPx = (v, f) => (f.sin || []).map(z => { const m = merc(z.lat, z.lon), q = v.px(m[0], m[1]); return { x: q[0], y: q[1], r: z.r / v.mpp }; });
 function flechas(ctx, v, t, segs, evitar = []) {
   const f = t.flechas, k = v.k, size = f.tam * k, sep = f.sep * k; if (sep < 8 || size < 2) return;
   const L = size * (f.doble ? 2.2 : 1.5), zonas = zonasPx(v, f);
-  ctx.fillStyle = f.color; ctx.strokeStyle = f.borde || '#ffffff'; ctx.lineWidth = 2 * k; ctx.lineJoin = 'round'; ctx.setLineDash([]);
+  ctx.fillStyle = f.color; ctx.strokeStyle = f.borde || '#ffffff'; ctx.lineJoin = 'round'; ctx.setLineDash([]);
+  /* contorno de la flecha: opcional y en proporción al tamaño de la flecha y al grosor de la línea (con grosor 7 o más, 2 px como siempre) */
+  const contorno = f.contorno !== false, lw = Math.max(0.5 * k, Math.min(2 * k, size * 0.1, t.ancho * k * 0.35)); ctx.lineWidth = contorno ? lw : 0;
   for (const s of segs) {
     const cum = [0]; for (let i = 1; i < s.length; i++) cum.push(cum[i - 1] + Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]));
     const total = cum[cum.length - 1];

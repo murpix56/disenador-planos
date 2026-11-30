@@ -17,8 +17,10 @@ const areaMapa = page => page.evaluate(() => { const m = document.getElementById
   /* ───── Escritorio ───── */
   const page = await arranque(b, 1440, 900);
   const a0 = await areaMapa(page); out('1. mapa en escritorio:', JSON.stringify(a0), '(antes de la nueva interfaz: 74 %) → ok:', a0.pct >= 62);
-  await page.click('#btnPanel'); await page.waitForTimeout(300); const a1 = await areaMapa(page); out('   con el panel oculto:', JSON.stringify(a1), '→ ok:', a1.pct > a0.pct);
-  await page.click('#btnPanel'); await page.waitForTimeout(200);
+  const pos = await page.evaluate(() => { const b = document.getElementById('btnPanel').getBoundingClientRect(), p = document.getElementById('side').getBoundingClientRect(); return { bordeDelPanel: Math.round(p.right), pestana: Math.round(b.left), centrada: Math.abs((b.top + b.height / 2) - (innerHeight + 54) / 2) < 30 }; });
+  await page.click('#btnPanel'); await page.waitForTimeout(300); const a1 = await areaMapa(page); out('   con el panel oculto:', JSON.stringify(a1), '| pestaña en el borde:', JSON.stringify(pos), '→ ok:', a1.pct > a0.pct && Math.abs(pos.bordeDelPanel - pos.pestana) <= 2 && pos.centrada);
+  await page.click('[data-act=tab][data-t=nombres]'); const reabre = await page.evaluate(() => !document.getElementById('app').classList.contains('sinpanel')); out('   al pulsar una herramienta el panel se muestra solo:', reabre);
+  await page.click('#btnPanel'); await page.click('#btnPanel'); await page.waitForTimeout(200);
   // barra superior
   await page.fill('#nombre', 'Cabalgata de Reyes'); await page.dispatchEvent('#nombre', 'input'); const g1 = await page.textContent('#txtGuardado'); await page.waitForTimeout(600); const g2 = await page.textContent('#txtGuardado');
   out('2. nombre →', await page.evaluate(() => window.__plano.S.p.nombre), '| chip:', g1, '→', g2, '| localidad:', await page.textContent('#chipLoc'));
@@ -26,10 +28,13 @@ const areaMapa = page => page.evaluate(() => { const m = document.getElementById
   const sin = await page.evaluate(() => ({ flotante: !!document.getElementById('herr'), estado: !!document.getElementById('status'), atribucion: /OpenStreetMap/.test(document.querySelector('.leaflet-control-attribution').textContent), pestanas: [...document.querySelectorAll('#tabs button')].map(x => x.textContent.trim()) }));
   out('3. barras:', JSON.stringify(sin), '→ ok:', !sin.flotante && !sin.estado && sin.atribucion && sin.pestanas.length === 4);
   // trazo con atajo T y grosor mínimo de 0,5
-  await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.keyboard.press('t'); const dib = await page.evaluate(() => !!window.__plano.S.dib); await clickLL(page, ...C.ll(1, 0)); await clickLL(page, ...C.ll(1, 4)); await page.click('[data-act=terminar]'); await page.waitForTimeout(400);
+  await page.click('[data-act=tab][data-t=trazos]'); await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.keyboard.press('t'); const dib = await page.evaluate(() => !!window.__plano.S.dib); await clickLL(page, ...C.ll(1, 0)); await clickLL(page, ...C.ll(1, 4)); await page.click('[data-act=terminar]'); await page.waitForTimeout(400);
   const min = await page.evaluate(() => document.querySelector('[data-o=t][data-k=ancho]').min); await page.evaluate(() => { const i = document.querySelector('[data-o=t][data-k=ancho]'); i.value = '0.5'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await page.waitForTimeout(300);
   out('   atajo T activa el dibujo:', dib, '| trazos:', await page.evaluate(() => window.__plano.S.p.trazos.length), '| grosor mínimo del deslizador:', min, '| grosor aplicado:', await page.evaluate(() => window.__plano.S.p.trazos[0].ancho));
   await page.screenshot({ path: SC + '/155-trazo-fino.png' });
+  // contorno de las flechas: proporcional al grosor y opcional
+  const cont = await page.evaluate(() => { const c = document.querySelector('[data-o=fl][data-k=contorno]'); return !!c && c.checked; }); await page.evaluate(() => { const c = document.querySelector('[data-o=fl][data-k=contorno]'); c.click(); }); await page.waitForTimeout(300);
+  out('   contorno de la flecha: opción presente y activa por defecto:', cont, '| tras apagarla:', await page.evaluate(() => window.__plano.S.p.trazos[0].flechas.contorno)); await page.screenshot({ path: SC + '/156-flecha-sin-contorno.png' });
   // atajos de teclado
   await page.mouse.click(5, 880); await page.keyboard.press('n'); const k0 = await page.evaluate(() => ({ tab: window.__plano.S.tab, col: window.__plano.S.colocar && window.__plano.S.colocar.k })); await page.keyboard.press('Escape');
   await page.keyboard.press('s'); const k1 = await page.evaluate(() => window.__plano.S.tab); await page.keyboard.press('e'); const k2 = await page.evaluate(() => window.__plano.S.tab);

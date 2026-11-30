@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261108w';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261108w';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261108w';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261108y';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261108y';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261108y';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -230,8 +230,9 @@ function quitarSel() {
   else return; guardar(); render(); redibujar();
 }
 /* Herramientas rápidas (barra del mapa y atajos de teclado) */
+function mostrarPanel() { $('#app').classList.remove('sinpanel'); }
 function herramienta(h) {
-  if (S.dib) return;
+  if (S.dib) return; mostrarPanel();
   if (h === 'trazo') { S.dib = nuevoBorrador(); S.sel = { ...selVacio(), trazo: S.sel.trazo }; S.colocar = null; render(); redibujar(); if (!net.ready) aviso('El callejero no está cargado: trazado libre'); }
   else if (h === 'nombre') { if (!selTrazoObj()) { aviso('Selecciona primero un trazo (en «Trazos» o pulsándolo en el mapa)'); return; } S.tab = 'nombres'; S.colocar = { k: 'label' }; render(); }
   else if (h === 'senal') { S.tab = 'senales'; S.colocar = null; render(); redibujar(); }
@@ -297,7 +298,7 @@ function vistaTrazos() {
       ${rg('t', 'ancho', 'Grosor', 0.5, 40, 0.5, t.ancho)}
       <div class="dos">${ck('t', 'borde', 'Borde blanco', t.borde !== false)}${ck('t', 'discontinuo', 'Discontinuo', t.discontinuo)}</div>
       <h3>Flechas de sentido</h3>${ck('fl', 'on', 'Mostrar flechas', t.flechas.on)}
-      ${t.flechas.on ? ck('fl', 'doble', 'Doble sentido (flecha con dos puntas)', t.flechas.doble) : ''}
+      ${t.flechas.on ? ck('fl', 'doble', 'Doble sentido (flecha con dos puntas)', t.flechas.doble) + ck('fl', 'contorno', 'Contorno blanco de la flecha', t.flechas.contorno !== false) : ''}
       ${t.flechas.on ? `${cl('fl', 'color', 'Color de la flecha', t.flechas.color)}${rg('fl', 'tam', 'Tamaño', 4, 80, 1, t.flechas.tam)}${rg('fl', 'sep', 'Separación', 40, 1000, 10, t.flechas.sep)}
         <div class="lbl">Quitar flechas de una zona</div>${rg('au', 'radioZona', 'Radio (m)', 5, 100, 5, S.radioZona)}
         <button class="btn${S.colocar && S.colocar.k === 'sinflecha' ? ' pri' : ''}" data-act="sinflecha">${S.colocar && S.colocar.k === 'sinflecha' ? 'Terminar' : '✕ Marcar zona en el mapa'}</button>
@@ -434,7 +435,7 @@ const alClic = ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, d = S.dib, t = selTrazoObj();
   switch (act) {
-    case 'tab': S.tab = b.dataset.t; render(); redibujar(); break;
+    case 'tab': S.tab = b.dataset.t; mostrarPanel(); render(); redibujar(); break;
     case 'ir-planos': herramienta('planos'); break;
     case 'ir-exportar': herramienta('exportar'); break;
     case 'base': S.p.base = b.dataset.b; aplicarBase(); guardar(); render(); break;
@@ -526,7 +527,7 @@ function irAZona(z) {
 }
 function estadoCalles(txt) { S.netTxt = txt; actualizarEstado(); if (S.tab === 'plano' && !S.dib) { const e = panel.querySelector('.mut.small'); if (e && !panel.querySelector('#irCalle:focus')) render(); } }
 /* ───────── Barra de estado, iconos, tema y panel ───────── */
-const ICONOS = { folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z', download: 'M12 4v11M7 10l5 5 5-5M5 20h14', panel: 'M4 5h16v14H4zM9 5v14', luna: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
+const ICONOS = { chev: 'M15 6l-6 6 6 6', folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z', download: 'M12 4v11M7 10l5 5 5-5M5 20h14', panel: 'M4 5h16v14H4zM9 5v14', luna: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
   sol: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', senal: 'M12 4l9 16H3zM12 10v4M12 17v.4', nota: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5', encuadre: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', marco: 'M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14' };
 function pintarIconos() { document.querySelectorAll('i[data-ic]').forEach(e => { e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONOS[e.dataset.ic] || '') + '"/></svg>'; }); }
 function actualizarEstado() {
@@ -535,7 +536,7 @@ function actualizarEstado() {
 }
 function aplicarTema(t) { const d = document.documentElement; if (t === 'oscuro') d.setAttribute('data-tema', 'oscuro'); else d.removeAttribute('data-tema'); const i = $('#btnTema i'); if (i) { i.dataset.ic = t === 'oscuro' ? 'sol' : 'luna'; pintarIconos(); } lsSet('plano.tema', t); }
 $('#btnTema').onclick = () => aplicarTema(document.documentElement.hasAttribute('data-tema') ? 'claro' : 'oscuro');
-$('#btnPanel').onclick = () => $('#app').classList.toggle('sinpanel');
+$('#btnPanel').onclick = () => { const o = $('#app').classList.toggle('sinpanel'); $('#btnPanel').title = o ? 'Mostrar el panel' : 'Ocultar el panel'; };
 map.on('zoomend moveend', () => { if (S.tab === 'exportar' && !S.dib) actualizarChequeos(); });
 pintarIconos(); aplicarTema(lsGet('plano.tema', 'claro'));
 aplicarBase(); render(); tomarFoto(); actualizarHist();
