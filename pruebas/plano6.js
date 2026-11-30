@@ -1,4 +1,4 @@
-/* Interfaz nueva: reparto de la pantalla, barra superior, herramientas del mapa y atajos, tema oscuro, barra de estado, galería con vista previa,
+/* Interfaz nueva: reparto de la pantalla, barra superior, una sola barra de herramientas, atajos, grosor fino, tema oscuro, galería con vista previa,
  * lista «Antes de publicar» y versión móvil */
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'); const C = require('./common'); const SC = __dirname;
 const ROOT = path.resolve(__dirname, '..');
@@ -22,27 +22,25 @@ const areaMapa = page => page.evaluate(() => { const m = document.getElementById
   // barra superior
   await page.fill('#nombre', 'Cabalgata de Reyes'); await page.dispatchEvent('#nombre', 'input'); const g1 = await page.textContent('#txtGuardado'); await page.waitForTimeout(600); const g2 = await page.textContent('#txtGuardado');
   out('2. nombre →', await page.evaluate(() => window.__plano.S.p.nombre), '| chip:', g1, '→', g2, '| localidad:', await page.textContent('#chipLoc'));
-  // herramientas del mapa
-  await page.click('[data-act=herr-nombre]'); const av = await page.textContent('#aviso');
-  await page.click('[data-act=herr-trazo]'); const dib = await page.evaluate(() => !!window.__plano.S.dib); await clickLL(page, ...C.ll(1, 0)); await clickLL(page, ...C.ll(1, 4)); await page.click('[data-act=terminar]'); await page.waitForTimeout(400);
-  out('3. barra del mapa: sin trazo seleccionado →', JSON.stringify(av.slice(0, 38)), '| trazo activa el dibujo:', dib, '| trazos:', await page.evaluate(() => window.__plano.S.p.trazos.length));
-  await page.click('[data-act=herr-nombre]'); const n1 = await page.evaluate(() => ({ tab: window.__plano.S.tab, col: window.__plano.S.colocar && window.__plano.S.colocar.k }));
-  await page.keyboard.press('Escape'); await page.click('[data-act=herr-senal]'); const n2 = await page.evaluate(() => window.__plano.S.tab);
-  await page.click('[data-act=herr-cuadro]'); const n3 = await page.evaluate(() => window.__plano.S.colocar && window.__plano.S.colocar.k); await page.keyboard.press('Escape');
-  out('   nombre →', JSON.stringify(n1), '| señal →', n2, '| cuadro →', n3);
+  // una sola barra de herramientas: no hay barra flotante ni barra de estado, y la atribución de OpenStreetMap sigue visible
+  const sin = await page.evaluate(() => ({ flotante: !!document.getElementById('herr'), estado: !!document.getElementById('status'), atribucion: /OpenStreetMap/.test(document.querySelector('.leaflet-control-attribution').textContent), pestanas: [...document.querySelectorAll('#tabs button')].map(x => x.textContent.trim()) }));
+  out('3. barras:', JSON.stringify(sin), '→ ok:', !sin.flotante && !sin.estado && sin.atribucion && sin.pestanas.length === 4);
+  // trazo con atajo T y grosor mínimo de 0,5
+  await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.keyboard.press('t'); const dib = await page.evaluate(() => !!window.__plano.S.dib); await clickLL(page, ...C.ll(1, 0)); await clickLL(page, ...C.ll(1, 4)); await page.click('[data-act=terminar]'); await page.waitForTimeout(400);
+  const min = await page.evaluate(() => document.querySelector('[data-o=t][data-k=ancho]').min); await page.evaluate(() => { const i = document.querySelector('[data-o=t][data-k=ancho]'); i.value = '0.5'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await page.waitForTimeout(300);
+  out('   atajo T activa el dibujo:', dib, '| trazos:', await page.evaluate(() => window.__plano.S.p.trazos.length), '| grosor mínimo del deslizador:', min, '| grosor aplicado:', await page.evaluate(() => window.__plano.S.p.trazos[0].ancho));
+  await page.screenshot({ path: SC + '/155-trazo-fino.png' });
   // atajos de teclado
-  await page.mouse.click(5, 880); await page.keyboard.press('s'); const k1 = await page.evaluate(() => window.__plano.S.tab); await page.keyboard.press('e'); const k2 = await page.evaluate(() => window.__plano.S.tab); await page.keyboard.press('t'); const k3 = await page.evaluate(() => !!window.__plano.S.dib); await page.click('[data-act=cancelar]');
-  out('4. atajos: S →', k1, '| E →', k2, '| T → dibujo', k3);
-  // barra de estado
-  await page.mouse.move(700, 450); await page.waitForTimeout(100);
-  out('5. barra de estado:', await page.textContent('#stCoord'), '| zoom', await page.textContent('#stZoom'), '| red:', (await page.textContent('#stRed')).trim(), '| proporción:', (await page.textContent('#stEsc')).trim());
+  await page.mouse.click(5, 880); await page.keyboard.press('n'); const k0 = await page.evaluate(() => ({ tab: window.__plano.S.tab, col: window.__plano.S.colocar && window.__plano.S.colocar.k })); await page.keyboard.press('Escape');
+  await page.keyboard.press('s'); const k1 = await page.evaluate(() => window.__plano.S.tab); await page.keyboard.press('e'); const k2 = await page.evaluate(() => window.__plano.S.tab);
+  out('4. atajos: N →', JSON.stringify(k0), '| S →', k1, '| E →', k2, '| botones de la barra superior marcados:', await page.evaluate(() => [...document.querySelectorAll('#top .btn.act')].map(x => x.id)));
   // Mis planos: miniatura y búsqueda
-  await page.click('[data-act=tab][data-t=planos]'); await page.click('[data-act=bib-guardar]'); await page.waitForTimeout(500);
+  await page.click('[data-act=ir-planos]'); await page.click('[data-act=bib-guardar]'); await page.waitForTimeout(500);
   const m1 = await page.evaluate(() => { const i = document.querySelector('.tarj .mini img'); return i ? i.src.slice(0, 22) + '… (' + Math.round(i.src.length / 1024) + ' KB)' : null; });
   await page.fill('#filtroPlanos', 'zzz'); const f1 = await page.evaluate(() => document.querySelectorAll('.tarj').length); await page.fill('#filtroPlanos', 'cabalgata'); const f2 = await page.evaluate(() => document.querySelectorAll('.tarj').length);
   out('6. Mis planos: vista previa', m1, '| búsqueda «zzz» →', f1, '| «cabalgata» →', f2); await page.screenshot({ path: SC + '/150-planos.png' });
   // Antes de publicar
-  await page.click('[data-act=tab][data-t=exportar]'); await page.waitForTimeout(300); const c1 = await page.evaluate(() => [...document.querySelectorAll('#chequeos .chk')].map(x => x.textContent.replace(/\s+/g, ' ').slice(0, 60)));
+  await page.click('[data-act=ir-exportar]'); await page.waitForTimeout(300); const c1 = await page.evaluate(() => [...document.querySelectorAll('#chequeos .chk')].map(x => x.textContent.replace(/\s+/g, ' ').slice(0, 60)));
   await page.evaluate(() => window.__plano.map.setView([40.2, -5.7], 15)); await page.waitForTimeout(500); const c2 = await page.evaluate(() => [...document.querySelectorAll('#chequeos .chk')].map(x => x.textContent.replace(/\s+/g, ' ').slice(0, 50)).filter(x => /fuera/.test(x)));
   out('7. Antes de publicar:', c1.length, 'comprobaciones; con el mapa lejos →', JSON.stringify(c2)); await page.evaluate(() => window.__plano.map.setView([38.9565 + 0.0008 * 2, -5.8612], 16.6)); await page.waitForTimeout(300);
   await page.screenshot({ path: SC + '/151-exportar.png' });
@@ -55,7 +53,7 @@ const areaMapa = page => page.evaluate(() => { const m = document.getElementById
   const mov = await arranque(b, 390, 844, { hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const am = await areaMapa(mov); const rail = await mov.evaluate(() => { const r = document.getElementById('rail').getBoundingClientRect(); return { y: Math.round(r.top), h: Math.round(r.height), w: Math.round(r.width) }; });
   out('9. móvil:', JSON.stringify(am), '| barra de herramientas abajo:', JSON.stringify(rail), '| desborda en horizontal:', await mov.evaluate(() => document.documentElement.scrollWidth > innerWidth));
-  await mov.click('[data-act=herr-trazo]'); await clickLL(mov, ...C.ll(1, 0)); await clickLL(mov, ...C.ll(1, 4)); await mov.click('[data-act=terminar]'); await mov.waitForTimeout(400);
+  await mov.evaluate(() => document.querySelector('[data-act=tab][data-t=trazos]').click()); await mov.click('[data-act=nuevo]'); await clickLL(mov, ...C.ll(1, 0)); await clickLL(mov, ...C.ll(1, 4)); await mov.click('[data-act=terminar]'); await mov.waitForTimeout(400);
   out('   dibujar un trazo en móvil → trazos:', await mov.evaluate(() => window.__plano.S.p.trazos.length)); await mov.screenshot({ path: SC + '/153-movil.png' });
   await mov.click('[data-act=tab][data-t=senales]'); await mov.waitForTimeout(200); await mov.screenshot({ path: SC + '/154-movil-senales.png' });
   out('ERRORES:', JSON.stringify(errs)); await b.close(); srv.close();

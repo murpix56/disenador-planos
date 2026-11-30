@@ -21,8 +21,8 @@ button{cursor:pointer}
 i[data-ic]{display:inline-flex;width:18px;height:18px;flex:none} i[data-ic] svg{width:100%;height:100%}
 
 /* ───── Estructura ───── */
-#app{position:fixed;inset:0;display:grid;grid-template-columns:68px 348px 1fr;grid-template-rows:54px 1fr 26px;grid-template-areas:"top top top" "rail side mapa" "status status status"}
-#app.sinpanel{grid-template-columns:68px 0 1fr}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:60px 340px 1fr;grid-template-rows:54px 1fr;grid-template-areas:"top top top" "rail side mapa"}
+#app.sinpanel{grid-template-columns:60px 0 1fr}
 #app.sinpanel #side{visibility:hidden;border:0}
 #top{grid-area:top;display:flex;align-items:center;gap:12px;padding:0 16px 0 0;background:var(--panel);border-bottom:1px solid var(--line);z-index:6;min-width:0}
 #rail{grid-area:rail;background:var(--navy);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:10px 0;z-index:5}
@@ -30,11 +30,9 @@ i[data-ic]{display:inline-flex;width:18px;height:18px;flex:none} i[data-ic] svg{
 .mapa{grid-area:mapa;position:relative;min-width:0;overflow:hidden}
 #map{position:absolute;inset:0;background:var(--mapbg)}
 .capa{position:absolute;left:0;top:0;pointer-events:none;z-index:450}
-#status{grid-area:status;background:var(--navy);color:#9fb2d2;display:flex;align-items:center;gap:18px;padding:0 14px;font-size:11.5px;min-width:0;white-space:nowrap;overflow:hidden}
-#status b{color:#e3ecfa;font-weight:600;font-variant-numeric:tabular-nums} #status .sp{flex:1} #status .ok{color:#4ade80} #status .bad{color:#fca5a5} #status a{color:#9fb2d2}
 
 /* ───── Barra superior ───── */
-.brand{width:68px;height:54px;background:var(--navy);display:flex;align-items:center;justify-content:center;flex:none}
+.brand{width:60px;height:54px;background:var(--navy);display:flex;align-items:center;justify-content:center;flex:none}
 .brand svg{width:32px;height:32px}
 .ttl{display:flex;flex-direction:column;line-height:1.15;min-width:0}
 .ttl small{color:var(--mut);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;margin-left:9px}
@@ -48,11 +46,12 @@ i[data-ic]{display:inline-flex;width:18px;height:18px;flex:none} i[data-ic] svg{
 .ib{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--panel);border-radius:9px;color:var(--ink2);font-size:17px;flex:none}
 .ib:hover{background:var(--surf2)} .ib:disabled{opacity:.38;cursor:default}
 .sepv{width:1px;height:24px;background:var(--line);flex:none}
+#top .btn.act{background:var(--accent-s);border-color:var(--accent);color:var(--accent)} #top .btn.pri.act{background:var(--accent-d);color:#fff;box-shadow:0 0 0 3px var(--accent-b)}
 
 /* ───── Barra lateral de herramientas ───── */
 .tabs{display:flex;flex-direction:column;gap:4px;align-items:center;width:100%}
 .tabs.bloq{opacity:.4;pointer-events:none}
-.tabs button{width:58px;border:0;background:none;padding:9px 0 7px;border-radius:12px;font-weight:600;font-size:10.5px;color:var(--rail-ink);display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+.tabs button{width:52px;border:0;background:none;padding:9px 0 7px;border-radius:12px;font-weight:600;font-size:10.5px;color:var(--rail-ink);display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
 .tabs button:hover{background:rgba(255,255,255,.07);color:#e2eaf8}
 .tabs button.on{background:rgba(91,155,255,.18);color:#fff}
 .tabs button.on::before{content:"";position:absolute;left:-5px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:#5b9bff}
@@ -142,11 +141,6 @@ select.txt{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:
 .chk .b.ok{background:var(--ok-s);color:var(--ok)} .chk .b.w{background:var(--warn-s);color:var(--warn)} .chk small{display:block;color:var(--mut)}
 
 /* ───── Mapa: barra de herramientas, marco y avisos ───── */
-.flot{position:absolute;z-index:700;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh)}
-.herr{top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:5px}
-.herr.bloq{opacity:.45;pointer-events:none}
-.herr button{height:34px;min-width:34px;border:0;background:none;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;color:var(--ink2);font-weight:600;font-size:12.5px;white-space:nowrap}
-.herr button:hover{background:var(--surf2)} .herr button.on{background:var(--accent-s);color:var(--accent)} .herr .sepv{margin:0 4px}
 .marco{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:600;pointer-events:none;border:2px dashed #fff;border-radius:2px;box-shadow:0 0 0 9999px rgba(10,26,51,.5)}
 .marco[hidden]{display:none}
 .aviso{position:absolute;z-index:900;left:50%;bottom:22px;transform:translate(-50%,16px);background:#0a1a33;color:#fff;border-radius:11px;padding:10px 15px;font-size:13.5px;max-width:86%;text-align:center;opacity:0;pointer-events:none;transition:.2s}
@@ -158,12 +152,11 @@ select.txt{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:
 @media (max-width:860px){
   #app,#app.sinpanel{grid-template-columns:1fr;grid-template-rows:48px 46vh 1fr 58px;grid-template-areas:"top" "mapa" "side" "rail"}
   #app.sinpanel #side{visibility:visible}
-  #status,.railx,.chip,.brand small,.ttl small,.sepv,#btnPlanos span,#btnExp span{display:none}
+  .railx,.chip,.brand small,.ttl small,.sepv,#btnPlanos span,#btnExp span{display:none}
   .brand{width:46px;height:48px} .brand svg{width:28px;height:28px}
   #top{gap:8px;padding-right:10px} .nom{width:auto;flex:1;max-width:none;font-size:15px}
   #rail{flex-direction:row;padding:4px 6px;justify-content:center} .tabs{flex-direction:row;justify-content:space-around;gap:2px}
   .tabs button{width:auto;flex:1;padding:6px 2px 5px;max-width:84px} .tabs button.on::before{left:12px;right:12px;top:-4px;bottom:auto;width:auto;height:3px;border-radius:0 0 3px 3px}
   #side{border-right:0;border-top:1px solid var(--line)}
-  .herr{top:8px;padding:3px} .herr button span{display:none} .herr button{padding:0 8px;min-width:34px}
   .gal{grid-template-columns:1fr 1fr}
 }

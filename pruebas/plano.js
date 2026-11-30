@@ -31,7 +31,7 @@ const out = (...a) => console.log(...a); const errs = [];
   out('4. nombre arrastrado: movió =', JSON.stringify(pos0) !== JSON.stringify(pos1), '| el mapa NO se desplazó con él:', await page.evaluate(([a, c]) => { const m = window.__plano.map.getCenter(); return Math.abs(m.lat - a) < 1e-6 && Math.abs(m.lng - c) < 1e-6; }, C.ll(2, 2)));
   await page.screenshot({ path: SC + '/102-personalizado.png' });
   // 5. exportar
-  await page.click('[data-act=tab][data-t=exportar]'); await page.waitForSelector('#marco:not([hidden])'); await page.waitForTimeout(300); await page.screenshot({ path: SC + '/103-exportar.png' });
+  await page.click('[data-act=ir-exportar]'); await page.waitForSelector('#marco:not([hidden])'); await page.waitForTimeout(300); await page.screenshot({ path: SC + '/103-exportar.png' });
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=png]')]); const file = SC + '/export.png'; await dl.saveAs(file);
   out('5. descarga:', dl.suggestedFilename());
   // 6. persistencia

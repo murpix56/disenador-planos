@@ -30,7 +30,7 @@ const out = (...a) => console.log(...a); const errs = [];
   await page.click('#btnRedo'); await page.waitForTimeout(300); const rehecha = (await est()).marcas.length;
   out('5. señales: antes', antes, '→ quitar', quitada, '→ deshacer', deshecha, '→ rehacer', rehecha);
   // 6. Exportar: encuadrar y descargar
-  await page.click('[data-act=tab][data-t=exportar]'); await page.waitForSelector('#marco:not([hidden])'); const z0 = await page.evaluate(() => window.__plano.map.getZoom());
+  await page.click('[data-act=ir-exportar]'); await page.waitForSelector('#marco:not([hidden])'); const z0 = await page.evaluate(() => window.__plano.map.getZoom());
   await page.click('[data-act=encuadrar]'); await page.waitForTimeout(500); const z1 = await page.evaluate(() => window.__plano.map.getZoom());
   out('6. encuadrar: zoom', z0, '→', z1); await page.screenshot({ path: SC + '/111-todo.png' });
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=png]')]); await dl.saveAs(SC + '/export2.png');
