@@ -21,7 +21,7 @@ button{cursor:pointer}
 i[data-ic]{display:inline-flex;width:18px;height:18px;flex:none} i[data-ic] svg{width:100%;height:100%}
 
 /* ───── Estructura ───── */
-#app{position:fixed;inset:0;display:grid;grid-template-columns:64px 340px 1fr;grid-template-rows:1fr;grid-template-areas:"rail side mapa"}
+#app{position:fixed;inset:0;height:100dvh;display:grid;grid-template-columns:64px 340px 1fr;grid-template-rows:1fr;grid-template-areas:"rail side mapa"}
 #app.sinpanel{grid-template-columns:64px 0 1fr}
 #app.sinpanel #side{visibility:hidden;border:0}
 #rail{grid-area:rail;background:var(--rail);border-right:1px solid var(--rail-line);display:flex;flex-direction:column;align-items:center;padding:10px 0 8px;gap:6px;z-index:5;overflow-y:auto;overflow-x:hidden}
@@ -143,7 +143,7 @@ select.txt{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:
 
 /* ───── Móvil: mapa arriba, panel en medio y barra azul abajo ───── */
 @media (max-width:860px){
-  #app,#app.sinpanel{grid-template-columns:1fr;grid-template-rows:46vh 1fr 60px;grid-template-areas:"mapa" "side" "rail"}
+  #app,#app.sinpanel{grid-template-columns:1fr;grid-template-rows:44% 1fr calc(60px + env(safe-area-inset-bottom));grid-template-areas:"mapa" "side" "rail"}
   #app.sinpanel #side{visibility:visible}
   #btnPanel,.logo{display:none}
   #rail{flex-direction:row;padding:4px 6px;gap:0;border-right:0;border-top:1px solid var(--rail-line);overflow:hidden;justify-content:space-around}
@@ -153,6 +153,9 @@ select.txt{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:
   .rx{position:fixed;top:8px;right:8px;margin:0;flex-direction:row;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2px;box-shadow:var(--sh);z-index:1300}
   .rb{width:36px;height:34px;color:var(--ink2)}
   #side{border-right:0;border-top:1px solid var(--line)}
+  #rail{z-index:1400;padding-bottom:calc(4px + env(safe-area-inset-bottom));overflow:visible}
+  input:not([type=range]):not([type=checkbox]):not([type=color]),select,textarea,.nom{font-size:16px}
+  .aviso{bottom:auto;top:56px;max-width:80%}
   #cab{padding:6px 14px 5px;gap:3px} #cab small,#resumen{display:none} .nom{font-size:15.5px}
   .gal{grid-template-columns:1fr 1fr}
 }
