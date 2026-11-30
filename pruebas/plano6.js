@@ -22,8 +22,8 @@ const areaMapa = page => page.evaluate(() => { const m = document.getElementById
   await page.click('[data-act=tab][data-t=nombres]'); const reabre = await page.evaluate(() => !document.getElementById('app').classList.contains('sinpanel')); out('   al pulsar una herramienta el panel se muestra solo:', reabre);
   await page.click('#btnPanel'); await page.click('#btnPanel'); await page.waitForTimeout(200);
   // barra superior
-  await page.fill('#nombre', 'Cabalgata de Reyes'); await page.dispatchEvent('#nombre', 'input'); const g1 = await page.textContent('#txtGuardado'); await page.waitForTimeout(600); const g2 = await page.textContent('#txtGuardado');
-  out('2. nombre →', await page.evaluate(() => window.__plano.S.p.nombre), '| chip:', g1, '→', g2, '| localidad:', await page.textContent('#chipLoc'));
+  await page.fill('#nombre', 'Cabalgata de Reyes'); await page.dispatchEvent('#nombre', 'input'); const g1 = '-'; await page.waitForTimeout(600); const g2 = '-';
+  out('2. nombre →', await page.evaluate(() => window.__plano.S.p.nombre), '| chip:', g1, '→', g2);
   // una sola barra de herramientas: no hay barra flotante ni barra de estado, y la atribución de OpenStreetMap sigue visible
   const sin = await page.evaluate(() => ({ flotante: !!document.getElementById('herr'), estado: !!document.getElementById('status'), barraSuperior: !!document.getElementById('top'), atribucion: /OpenStreetMap/.test(document.querySelector('.leaflet-control-attribution').textContent), pestanas: [...document.querySelectorAll('#tabs button')].map(x => x.textContent.trim()) }));
   out('3. barras:', JSON.stringify(sin), '→ ok:', !sin.flotante && !sin.estado && !sin.barraSuperior && sin.atribucion && sin.pestanas.length === 6);

@@ -1,5 +1,5 @@
 /* Motor de dibujo: el MISMO código pinta la pantalla y la imagen que se descarga. */
-import { net, merc, manzanas } from './net.js?v=20261108za';
+import { net, merc, manzanas } from './net.js?v=20261130a';
 
 export const FUENTE = '"Montserrat","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 export const ESTILO_CARTEL = { color: '#1d5fb5', halo: '#ffffff', negrita: true, mayus: true, tam: 14 };
@@ -84,7 +84,7 @@ function flecha(ctx, x, y, ang, s, doble = false) {
 /* Zonas sin flechas (ancladas al mapa, en metros) convertidas a píxeles de esta vista */
 const zonasPx = (v, f) => (f.sin || []).map(z => { const m = merc(z.lat, z.lon), q = v.px(m[0], m[1]); return { x: q[0], y: q[1], r: z.r / v.mpp }; });
 function flechas(ctx, v, t, segs, evitar = []) {
-  const f = t.flechas, k = v.k, size = f.tam * k, sep = f.sep * k; if (sep < 8 || size < 2) return;
+  const f = t.flechas, k = v.k, size = f.tam * k, sep = f.sep * k; if (sep < 8 || size < 1) return;
   const L = size * (f.doble ? 2.2 : 1.5), zonas = zonasPx(v, f);
   ctx.fillStyle = f.color; ctx.strokeStyle = f.borde || '#ffffff'; ctx.lineJoin = 'round'; ctx.setLineDash([]);
   /* contorno de la flecha: opcional y en proporción al tamaño de la flecha y al grosor de la línea (con grosor 7 o más, 2 px como siempre) */

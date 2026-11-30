@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261108za';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261108za';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261108za';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261130a';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261130a';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261130a';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -306,7 +306,7 @@ function vistaTrazos() {
       <div class="dos">${ck('t', 'borde', 'Borde blanco', t.borde !== false)}${ck('t', 'discontinuo', 'Discontinuo', t.discontinuo)}</div>
       <h3>Flechas de sentido</h3>${ck('fl', 'on', 'Mostrar flechas', t.flechas.on)}
       ${t.flechas.on ? ck('fl', 'doble', 'Doble sentido (flecha con dos puntas)', t.flechas.doble) + ck('fl', 'contorno', 'Contorno blanco de la flecha', t.flechas.contorno !== false) : ''}
-      ${t.flechas.on ? `${cl('fl', 'color', 'Color de la flecha', t.flechas.color)}${rg('fl', 'tam', 'Tamaño', 4, 80, 1, t.flechas.tam)}${rg('fl', 'sep', 'Separación', 40, 1000, 10, t.flechas.sep)}
+      ${t.flechas.on ? `${cl('fl', 'color', 'Color de la flecha', t.flechas.color)}${rg('fl', 'tam', 'Tamaño', 2, 80, 1, t.flechas.tam)}${rg('fl', 'sep', 'Separación', 20, 1000, 10, t.flechas.sep)}
         <div class="lbl">Quitar flechas de una zona</div>${rg('au', 'radioZona', 'Radio (m)', 5, 100, 5, S.radioZona)}
         <button class="btn${S.colocar && S.colocar.k === 'sinflecha' ? ' pri' : ''}" data-act="sinflecha">${S.colocar && S.colocar.k === 'sinflecha' ? 'Terminar' : '✕ Marcar zona en el mapa'}</button>
         ${S.colocar && S.colocar.k === 'sinflecha' ? '<div class="hint">Pulsa en el mapa sobre la glorieta o el punto donde sobran flechas. Puedes marcar varias.</div>' : ''}
