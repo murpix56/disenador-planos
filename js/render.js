@@ -1,5 +1,5 @@
 /* Motor de dibujo: el MISMO código pinta la pantalla y la imagen que se descarga. */
-import { net, merc, manzanas } from './net.js?v=20261108z';
+import { net, merc, manzanas } from './net.js?v=20261108za';
 
 export const FUENTE = '"Montserrat","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 export const ESTILO_CARTEL = { color: '#1d5fb5', halo: '#ffffff', negrita: true, mayus: true, tam: 14 };
@@ -428,10 +428,10 @@ export function filasLeyenda(p) {
 }
 function leyenda(ctx, v, p, area) {
   const L = p.leyenda; if (!L || !L.on) return;
-  const k = v.k, size = L.tam * k, oc = L.ocultos || [], filas = filasLeyenda(p).filter(f => !oc.includes(f.key));
+  const k = v.k, kl = Math.min(1, Math.max(0.55, (area.w / k) / 640)), size = L.tam * k * kl, oc = L.ocultos || [], filas = filasLeyenda(p).filter(f => !oc.includes(f.key));   /* en pantallas pequeñas la leyenda se reduce */
   if (!filas.length) return;
   ctx.save(); ctx.font = `700 ${size}px ${FUENTE}`; let ancho = 0; filas.forEach(f => { ancho = Math.max(ancho, ctx.measureText(f.txt).width); });
-  const mu = size * 0.7, icono = size * 2.6, paso = size * 1.75, w = mu * 2 + icono + size * 0.7 + ancho, h = mu * 2 + paso * filas.length - size * 0.35, mg = 18 * k;
+  const mu = size * 0.7, icono = size * 2.6, paso = size * 1.75, w = mu * 2 + icono + size * 0.7 + ancho, h = mu * 2 + paso * filas.length - size * 0.35, mg = 18 * k * kl;
   const x0 = L.esq.includes('d') ? area.x + area.w - w - mg : area.x + mg, y0 = L.esq.includes('b') ? area.y + area.h - h - mg : area.y + mg;
   rr(ctx, x0, y0, w, h, size * 0.5); sombra(ctx, k); ctx.fillStyle = L.fondo; ctx.fill(); sinSombra(ctx); ctx.lineWidth = 2.5 * k; ctx.strokeStyle = L.borde; ctx.stroke();
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';

@@ -153,7 +153,7 @@ select.txt{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:
   .rx{position:fixed;top:8px;right:8px;margin:0;flex-direction:row;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2px;box-shadow:var(--sh);z-index:1300}
   .rb{width:36px;height:34px;color:var(--ink2)}
   #side{border-right:0;border-top:1px solid var(--line)}
-  #cab{padding:8px 14px 6px}
+  #cab{padding:6px 14px 5px;gap:3px} #cab small,#resumen{display:none} .nom{font-size:15.5px}
   .gal{grid-template-columns:1fr 1fr}
 }
 

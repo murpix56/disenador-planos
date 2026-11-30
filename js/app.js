@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261108z';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261108z';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261108z';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261108za';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261108za';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261108za';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -22,7 +22,7 @@ function cargar() { try { const j = JSON.parse(lsGet(PROY_KEY, 'null')); if (j &
 const hist = { pila: [], pos: -1, ult: '' };
 function tomarFoto() { const j = JSON.stringify(S.p); if (j === hist.ult) return; hist.pila = hist.pila.slice(0, hist.pos + 1); hist.pila.push(j); if (hist.pila.length > 60) hist.pila.shift(); hist.pos = hist.pila.length - 1; hist.ult = j; }
 function actualizarHist() { const u = document.getElementById('btnUndo'), r = document.getElementById('btnRedo'); if (u) u.disabled = hist.pos <= 0; if (r) r.disabled = hist.pos >= hist.pila.length - 1; }
-function setGuardado(ok) { const c = $('#chipGuardado'), t = $('#txtGuardado'); if (!c) return; c.className = 'chip ' + (ok ? 'ok' : 'warn'); t.textContent = ok ? 'Guardado · ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : 'Guardando…'; }
+function setGuardado(ok) { const c = $('#chipGuardado'), t = $('#txtGuardado'); if (!c) return; c.className = 'chip ' + (ok ? 'ok' : 'warn'); t.textContent = ok ? 'Autoguardado · ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : 'Guardando…'; }
 let tg = 0; const guardar = () => { setGuardado(false); clearTimeout(tg); tg = setTimeout(() => { lsSet(PROY_KEY, JSON.stringify(S.p)); tomarFoto(); actualizarHist(); if (S.p.libId && leerBib().some(x => x.id === S.p.libId)) guardarEnBib(true); setGuardado(true); }, 350); };
 
 /* ───────── Mis planos (lista guardada en este navegador) ───────── */
@@ -33,7 +33,14 @@ const vistaMapa = () => { const c = map.getCenter(); return { lat: c.lat, lng: c
 /* Vista previa pequeña del plano (solo con fondos que se dibujan en el lienzo) */
 function miniatura() {
   if (!['gris', 'tierra'].includes(S.p.base) || !net.ready) return null;
-  try { const c = map.getCenter(), m = merc(c.lat, c.lng), w = Math.min(map.getSize().x, 720); return imagen(S.p, m[0], m[1], map.getZoom(), w, 300, 188).toDataURL('image/jpeg', 0.6); } catch { return null; }
+  try {
+    const W = 720, H = 450, pts = [...S.p.trazos.filter(t => t.visible !== false).flatMap(t => t.segs.flat()), ...S.p.marcas.map(m => [m.lat, m.lon]), ...S.p.notas.map(n => [n.lat, n.lon])]; let cx, cy, z;
+    if (pts.length) {   /* encuadra todo el plano */
+      const mm = pts.map(q => merc(q[0], q[1])), x0 = Math.min(...mm.map(q => q[0])), x1 = Math.max(...mm.map(q => q[0])), y0 = Math.min(...mm.map(q => q[1])), y1 = Math.max(...mm.map(q => q[1]));
+      cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; z = Math.max(10, Math.min(18.5, Math.log2(Math.min(0.78 * W / (256 * Math.max(x1 - x0, 1e-9)), 0.78 * H / (256 * Math.max(y1 - y0, 1e-9))))));
+    } else { const c = map.getCenter(), m = merc(c.lat, c.lng); cx = m[0]; cy = m[1]; z = map.getZoom(); }
+    return imagen(S.p, cx, cy, z, W, 300, 188).toDataURL('image/jpeg', 0.6);
+  } catch { return null; }
 }
 function guardarEnBib(silencio) {
   const l = leerBib(); if (!S.p.libId) S.p.libId = uid(); const prev = l.find(x => x.id === S.p.libId);
@@ -403,6 +410,7 @@ function render() {
   $('#tabs').innerHTML = TABS.map(([k, l, at]) => `${k === 'planos' ? '<span class="tsep"></span>' : ''}<button data-act="${k === 'planos' ? 'ir-planos' : k === 'exportar' ? 'ir-exportar' : 'tab'}" data-t="${k}" title="${k === 'planos' ? 'Mis planos' : l + at}" class="${S.tab === k && !S.dib ? 'on' : ''}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS_TAB[k]}</svg><span>${l}</span></button>`).join('');
   $('#tabs').classList.toggle('bloq', !!S.dib);
   panel.innerHTML = S.dib ? vistaDibujo() : ({ plano: vistaPlano, trazos: vistaTrazos, nombres: vistaNombres, senales: vistaSenales, planos: vistaPlanos, exportar: vistaExportar })[S.tab]();
+  const vista = S.dib ? 'dibujo' : S.tab; if (vista !== S._vista) { panel.scrollTop = 0; S._vista = vista; }
   $('#nombre').value = S.p.nombre; actualizarMarco(); actualizarEstado();
   const nt = S.p.trazos.length, nn = S.p.trazos.reduce((n, t) => n + t.etiquetas.length, 0), no = S.p.marcas.length + S.p.notas.length; $('#resumen').textContent = nt + ' trazo' + (nt === 1 ? '' : 's') + ' · ' + nn + ' nombre' + (nn === 1 ? '' : 's') + ' · ' + no + ' objeto' + (no === 1 ? '' : 's');
 }
@@ -448,7 +456,7 @@ const alClic = ev => {
     case 'red-calles': loadNet(true, estadoCalles).then(() => { render(); redibujar(); }); if (S.p.base === 'tierra') loadVerdes(true).then(() => redibujar()); break;
     case 'nuevo': S.dib = nuevoBorrador(); S.sel = { trazo: S.sel.trazo, label: null }; render(); redibujar(); if (!net.ready) aviso('El callejero no está cargado: trazado libre'); break;
     case 'rehacer': if (t) { S.dib = nuevoBorrador(); S.dib.rehacer = t.id; render(); redibujar(); } break;
-    case 'selt': S.sel = { trazo: b.dataset.id, label: null }; render(); redibujar(); { const x = S.p.trazos.find(q => q.id === b.dataset.id); if (x && x.segs.length) map.fitBounds(L.latLngBounds(x.segs.flat()), { padding: [60, 60], maxZoom: 18 }); } break;
+    case 'selt': S.sel = { trazo: b.dataset.id, label: null }; render(); redibujar(); { const x = S.p.trazos.find(q => q.id === b.dataset.id); if (x && x.segs.length) { const bd = L.latLngBounds(x.segs.flat()); if (!map.getBounds().contains(bd)) map.fitBounds(bd, { padding: [60, 60], maxZoom: Math.min(18, map.getZoom()) }); } } break;   /* solo mueve el mapa si el trazo no se ve entero, y nunca acerca */
     case 'vist': ev.stopPropagation(); { const x = S.p.trazos.find(q => q.id === b.dataset.id); if (x) x.visible = x.visible === false; } guardar(); render(); redibujar(); break;
     case 'delt': S.p.trazos = S.p.trazos.filter(x => x.id !== b.dataset.id); S.sel = { trazo: null, label: null }; guardar(); render(); redibujar(); break;
     case 'dupt': if (t) { const c = JSON.parse(JSON.stringify(t)); c.id = uid(); c.nombre += ' (copia)'; c.etiquetas.forEach(l => { l.id = uid(); }); S.p.trazos.push(c); S.sel = { trazo: c.id, label: null }; guardar(); render(); redibujar(); } break;
