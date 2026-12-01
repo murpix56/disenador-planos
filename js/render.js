@@ -320,8 +320,8 @@ function triangulo(ctx, s, k) {
   ctx.lineWidth = s * 0.12; ctx.strokeStyle = '#d92d20'; ctx.lineJoin = 'round'; ctx.stroke();
 }
 /* Flecha suelta: misma forma y colores que las flechas de los trazos; con rot 0 apunta hacia arriba (o sube y gira) */
-function dibujarFlecha(ctx, tipo, s, k) {
-  ctx.fillStyle = '#1d5fb5'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, s * 0.04); ctx.lineJoin = 'round';
+function dibujarFlecha(ctx, tipo, s, k, col) {
+  ctx.fillStyle = col || '#1d5fb5'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, s * 0.04); ctx.lineJoin = 'round';
   if (tipo === 'flrecta' || tipo === 'fldoble') { sombra(ctx, k); flecha(ctx, 0, 0, -Math.PI / 2, s * 0.62, tipo === 'fldoble'); sinSombra(ctx); flecha(ctx, 0, 0, -Math.PI / 2, s * 0.62, tipo === 'fldoble'); return; }
   const u = s / 66; ctx.save(); ctx.scale(tipo === 'flder' ? -u : u, u); ctx.translate(13, -4);
   ctx.beginPath(); ctx.moveTo(1, 40); ctx.lineTo(1, 8); ctx.arc(-8, 8, 9, 0, -Math.PI / 2, true); ctx.lineTo(-12, -1); ctx.lineTo(-12, 12); ctx.lineTo(-46, -10); ctx.lineTo(-12, -32); ctx.lineTo(-12, -19); ctx.lineTo(-8, -19);
@@ -329,7 +329,7 @@ function dibujarFlecha(ctx, tipo, s, k) {
   ctx.lineWidth = ctx.lineWidth / u; sombra(ctx, k); ctx.fill(); sinSombra(ctx); ctx.stroke(); ctx.fill(); ctx.restore();
 }
 /* Dibuja una señal centrada en (x, y); s = tamaño en píxeles; k = escala (para sombras) */
-export function dibujarSenal(ctx, tipo, x, y, s, k = 1, rot = 0) {
+export function dibujarSenal(ctx, tipo, x, y, s, k = 1, rot = 0, col = null) {
   ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot * Math.PI / 180); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; const r = s / 2;
   if (tipo === 'prohibido') {
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); sombra(ctx, k); ctx.fillStyle = '#d92d20'; ctx.fill(); sinSombra(ctx);
@@ -378,7 +378,7 @@ export function dibujarSenal(ctx, tipo, x, y, s, k = 1, rot = 0) {
     ctx.beginPath(); ctx.moveTo(s * 0.1, s * 0.22); ctx.lineTo(s * 0.17, s * 0.2); ctx.lineTo(s * 0.15, s * 0.28); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(s * 0.13, s * 0.3); ctx.lineTo(s * 0.18, s * 0.22); ctx.lineTo(s * 0.25, s * 0.21); ctx.lineTo(s * 0.31, s * 0.3); ctx.closePath(); ctx.fill();
   } else if (FLECHAS[tipo]) {
-    dibujarFlecha(ctx, tipo, s, k);
+    dibujarFlecha(ctx, tipo, s, k, col);
   } else if (REFERENCIAS[tipo]) {
     dibujarRef(ctx, tipo, s);
   } else if (CORTES[tipo]) {
@@ -394,9 +394,14 @@ export function dibujarSenal(ctx, tipo, x, y, s, k = 1, rot = 0) {
   }
   ctx.restore();
 }
-function marca(ctx, v, m, ui, hits) {
+/* Color de las flechas del trazo (el seleccionado, o el último con flechas): las flechas sueltas lo toman si no tienen color propio */
+export function colorFlechasPlano(p, selId) {
+  const ts = (p.trazos || []).filter(t => t.flechas && t.flechas.on && t.visible !== false), t = ts.find(x => x.id === selId) || ts[ts.length - 1];
+  return t ? t.flechas.color : '#1d5fb5';
+}
+function marca(ctx, v, m, ui, hits, colAuto) {
   const k = v.k, mm = merc(m.lat, m.lon), [x, y] = v.px(mm[0], mm[1]), s = m.tam * k;
-  dibujarSenal(ctx, m.tipo, x, y, s, k, m.rot || 0);
+  dibujarSenal(ctx, m.tipo, x, y, s, k, m.rot || 0, m.fcolor || colAuto);
   if (m.texto) {
     const size = (m.ttam || 13) * k, lineas = (m.mayus === false ? m.texto : m.texto.toUpperCase()).split('\n');
     ctx.save(); ctx.font = `800 ${size}px ${FUENTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -473,7 +478,7 @@ export function dibujar(ctx, v, p, ui = {}) {
   else if (p.base === 'tierra') { ctx.fillStyle = TIERRA.fondo; ctx.fillRect(0, 0, v.w, v.h); callesTierra(ctx, v, p); }
   for (const t of p.trazos) if (t.visible !== false) trazo(ctx, vo, t, ui, hits, cache);
   for (const t of p.trazos) if (t.visible !== false) for (const l of t.etiquetas) if (l.visible !== false) etiqueta(ctx, vo, t, l, ui, hits, cache);
-  for (const m of p.marcas || []) marca(ctx, vo, m, ui, hits);
+  { const colAuto = colorFlechasPlano(p, ui && ui.sel && ui.sel.trazo); for (const m of p.marcas || []) marca(ctx, vo, m, ui, hits, colAuto); }
   for (const n of p.notas || []) nota(ctx, vo, n, ui, hits);
   leyenda(ctx, v, p, area);
   if (ui.borrador) borrador(ctx, v, ui.borrador);
