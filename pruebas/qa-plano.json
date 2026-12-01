@@ -17,7 +17,7 @@
  },
  "trazos": [
   {
-   "id": "mx3ulcqfcb7u2",
+   "id": "mx4qd0kuid3yv",
    "nombre": "Itinerario",
    "color": "#16a34a",
    "ancho": 7,
@@ -63,7 +63,7 @@
    ],
    "etiquetas": [
     {
-     "id": "mx3ulgops2wjg",
+     "id": "mx4qd4bpr0t4c",
      "texto": "NOMBRE",
      "lat": 38.95630535838423,
      "lon": -5.861599639456558,
@@ -82,7 +82,7 @@
    ]
   },
   {
-   "id": "mx3uldk1sth7z",
+   "id": "mx4qd1d33anvg",
    "nombre": "Itinerario 2",
    "color": "#16a34a",
    "ancho": 7,
@@ -120,7 +120,7 @@
    "etiquetas": []
   },
   {
-   "id": "mx3ule2j349cj",
+   "id": "mx4qd1vmgra67",
    "nombre": "Corte",
    "color": "#d92d20",
    "ancho": 7,
@@ -159,7 +159,7 @@
    ],
    "etiquetas": [
     {
-     "id": "mx3ule2kwkweg",
+     "id": "mx4qd1vmbmf16",
      "texto": "C/ Este-Oeste 3",
      "lat": 38.957018641587986,
      "lon": -5.861447550557483,
@@ -178,7 +178,7 @@
    ]
   },
   {
-   "id": "mx3ulelh4kp61",
+   "id": "mx4qd2e38f4mo",
    "nombre": "Desvío",
    "color": "#16a34a",
    "ancho": 6,
@@ -213,7 +213,7 @@
    ],
    "etiquetas": [
     {
-     "id": "mx3ulelhs0ada",
+     "id": "mx4qd2e3amp77",
      "texto": "C/ Este-Oeste 5",
      "lat": 38.9581,
      "lon": -5.862798476099928,
@@ -234,7 +234,7 @@
  ],
  "marcas": [
   {
-   "id": "mx3ulcqg3ego0",
+   "id": "mx4qd0kudgjxz",
    "tipo": "meta",
    "lat": 38.95661748496421,
    "lon": -5.859078256310567,
@@ -247,7 +247,7 @@
    "mayus": true
   },
   {
-   "id": "mx3uldk1q7c89",
+   "id": "mx4qd1d3lpuc3",
    "tipo": "salida",
    "lat": 38.95494848229093,
    "lon": -5.863405210446757,
@@ -260,7 +260,7 @@
    "mayus": true
   },
   {
-   "id": "mx3uldk11j4qr",
+   "id": "mx4qd1d3gx2sf",
    "tipo": "meta",
    "lat": 38.95467710395469,
    "lon": -5.859445092560683,
@@ -273,7 +273,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ule2kjcsrr",
+   "id": "mx4qd1vmjvnv2",
    "tipo": "prohibido",
    "lat": 38.95630535838423,
    "lon": -5.8628,
@@ -286,7 +286,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ule2kte1uw",
+   "id": "mx4qd1vmkc7fd",
    "tipo": "prohibido",
    "lat": 38.95630535838423,
    "lon": -5.8604,
@@ -299,7 +299,7 @@
    "mayus": true
   },
   {
-   "id": "mx3uliqgwiecj",
+   "id": "mx4qd66witsvx",
    "tipo": "prohibido",
    "lat": 38.954629907616216,
    "lon": -5.863632803428719,
@@ -312,7 +312,7 @@
    "mayus": true
   },
   {
-   "id": "mx3uliv24jvpv",
+   "id": "mx4qd6bk1e3zn",
    "tipo": "obras",
    "lat": 38.95504287451212,
    "lon": -5.863632803428719,
@@ -325,7 +325,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ulizozdn3m",
+   "id": "mx4qd6g7oyln1",
    "tipo": "peligro",
    "lat": 38.955444040049564,
    "lon": -5.863632803428719,
@@ -338,7 +338,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ulj4m7z77y",
+   "id": "mx4qd6kv8ji3q",
    "tipo": "estacionar",
    "lat": 38.955845203316095,
    "lon": -5.863632803428719,
@@ -351,7 +351,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ulj9kabess",
+   "id": "mx4qd6pfdeg0d",
    "tipo": "salida",
    "lat": 38.95625816313012,
    "lon": -5.863632803428719,
@@ -364,7 +364,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ulje1wgx98",
+   "id": "mx4qd6u3wnl46",
    "tipo": "meta",
    "lat": 38.95665932178803,
    "lon": -5.863632803428719,
@@ -377,7 +377,7 @@
    "mayus": true
   },
   {
-   "id": "mx3uljio5vof2",
+   "id": "mx4qd6ypcspng",
    "tipo": "obligatorio",
    "lat": 38.957060478174945,
    "lon": -5.863632803428719,
@@ -390,7 +390,7 @@
    "mayus": true
   },
   {
-   "id": "mx3uljnb8qmmh",
+   "id": "mx4qd73bh37ml",
    "tipo": "minusvalido",
    "lat": 38.95747343090707,
    "lon": -5.863632803428719,
@@ -403,7 +403,7 @@
    "mayus": true
   },
   {
-   "id": "mx3uljrxa4ys9",
+   "id": "mx4qd78dztiha",
    "tipo": "stop",
    "lat": 38.954629907616216,
    "lon": -5.862919678751909,
@@ -416,7 +416,7 @@
    "mayus": true
   },
   {
-   "id": "mx3uljwkzp1ue",
+   "id": "mx4qd7d4xlrx8",
    "tipo": "ceda",
    "lat": 38.95504287451212,
    "lon": -5.862919678751909,
@@ -429,7 +429,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ulk1onuuw7",
+   "id": "mx4qd7hp1vo4c",
    "tipo": "circprohibida",
    "lat": 38.955444040049564,
    "lon": -5.862919678751909,
@@ -442,7 +442,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ulk6ajfgul",
+   "id": "mx4qd7mrfk14p",
    "tipo": "limite20",
    "lat": 38.955845203316095,
    "lon": -5.862919678751909,
@@ -455,7 +455,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ulkb1tf88p",
+   "id": "mx4qd7ri5f627",
    "tipo": "limite30",
    "lat": 38.95625816313012,
    "lon": -5.862919678751909,
@@ -468,7 +468,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ulkfi2pf42",
+   "id": "mx4qd7w2768e6",
    "tipo": "limite40",
    "lat": 38.95665932178803,
    "lon": -5.862919678751909,
@@ -481,7 +481,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ulkk59stmg",
+   "id": "mx4qd80sfdbip",
    "tipo": "limite50",
    "lat": 38.957060478174945,
    "lon": -5.862919678751909,
@@ -494,7 +494,7 @@
    "mayus": true
   },
   {
-   "id": "mx3ulkotaqygz",
+   "id": "mx4qd85amiis5",
    "tipo": "limite60",
    "lat": 38.95747343090707,
    "lon": -5.862919678751909,
@@ -507,9 +507,61 @@
    "mayus": true
   },
   {
-   "id": "mx3ulkucquwhc",
+   "id": "mx4qd8afmts9p",
+   "tipo": "flrecta",
+   "lat": 38.954629907616216,
+   "lon": -5.862206554075118,
+   "tam": 40,
+   "rot": 0,
+   "texto": "",
+   "ttam": 13,
+   "color": "#1d5fb5",
+   "halo": "#ffffff",
+   "mayus": true
+  },
+  {
+   "id": "mx4qd8f0qh205",
+   "tipo": "fldoble",
+   "lat": 38.95504287451212,
+   "lon": -5.862206554075118,
+   "tam": 40,
+   "rot": 0,
+   "texto": "",
+   "ttam": 13,
+   "color": "#1d5fb5",
+   "halo": "#ffffff",
+   "mayus": true
+  },
+  {
+   "id": "mx4qd8jm7elrm",
+   "tipo": "flizq",
+   "lat": 38.955444040049564,
+   "lon": -5.862206554075118,
+   "tam": 40,
+   "rot": 0,
+   "texto": "",
+   "ttam": 13,
+   "color": "#1d5fb5",
+   "halo": "#ffffff",
+   "mayus": true
+  },
+  {
+   "id": "mx4qd8odqidec",
+   "tipo": "flder",
+   "lat": 38.955845203316095,
+   "lon": -5.862206554075118,
+   "tam": 40,
+   "rot": 0,
+   "texto": "",
+   "ttam": 13,
+   "color": "#1d5fb5",
+   "halo": "#ffffff",
+   "mayus": true
+  },
+  {
+   "id": "mx4qd8ttyvlw0",
    "tipo": "iglesia",
-   "lat": 38.954629907616216,
+   "lat": 38.95625816313012,
    "lon": -5.862206554075118,
    "tam": 64,
    "rot": 0,
@@ -520,60 +572,8 @@
    "mayus": true
   },
   {
-   "id": "mx3ulkz0n98qx",
+   "id": "mx4qd8yho0v4b",
    "tipo": "edificio",
-   "lat": 38.95504287451212,
-   "lon": -5.862206554075118,
-   "tam": 64,
-   "rot": 0,
-   "texto": "",
-   "ttam": 13,
-   "color": "#1d5fb5",
-   "halo": "#ffffff",
-   "mayus": true
-  },
-  {
-   "id": "mx3ull3nyn4hn",
-   "tipo": "fuente",
-   "lat": 38.955444040049564,
-   "lon": -5.862206554075118,
-   "tam": 64,
-   "rot": 0,
-   "texto": "",
-   "ttam": 13,
-   "color": "#1d5fb5",
-   "halo": "#ffffff",
-   "mayus": true
-  },
-  {
-   "id": "mx3ull8cte6cr",
-   "tipo": "futbol",
-   "lat": 38.955845203316095,
-   "lon": -5.862206554075118,
-   "tam": 64,
-   "rot": 0,
-   "texto": "",
-   "ttam": 13,
-   "color": "#1d5fb5",
-   "halo": "#ffffff",
-   "mayus": true
-  },
-  {
-   "id": "mx3ullcwibbmc",
-   "tipo": "arco",
-   "lat": 38.95625816313012,
-   "lon": -5.862206554075118,
-   "tam": 64,
-   "rot": 0,
-   "texto": "",
-   "ttam": 13,
-   "color": "#1d5fb5",
-   "halo": "#ffffff",
-   "mayus": true
-  },
-  {
-   "id": "mx3ullhip04ms",
-   "tipo": "arcosalida",
    "lat": 38.95665932178803,
    "lon": -5.862206554075118,
    "tam": 64,
@@ -585,8 +585,8 @@
    "mayus": true
   },
   {
-   "id": "mx3ullm36pyb6",
-   "tipo": "arcometa",
+   "id": "mx4qd932z36p4",
+   "tipo": "fuente",
    "lat": 38.957060478174945,
    "lon": -5.862206554075118,
    "tam": 64,
@@ -598,8 +598,8 @@
    "mayus": true
   },
   {
-   "id": "mx3ullqsqi5ya",
-   "tipo": "aparcamiento",
+   "id": "mx4qd97pqftla",
+   "tipo": "futbol",
    "lat": 38.95747343090707,
    "lon": -5.862206554075118,
    "tam": 64,
@@ -611,8 +611,8 @@
    "mayus": true
   },
   {
-   "id": "mx3ullvi1dz9a",
-   "tipo": "parque",
+   "id": "mx4qd9cecbjgu",
+   "tipo": "arco",
    "lat": 38.954629907616216,
    "lon": -5.861478256532845,
    "tam": 64,
@@ -624,8 +624,8 @@
    "mayus": true
   },
   {
-   "id": "mx3ulm01k6u8y",
-   "tipo": "ayuntamiento",
+   "id": "mx4qd9gzk22km",
+   "tipo": "arcosalida",
    "lat": 38.95504287451212,
    "lon": -5.861478256532845,
    "tam": 64,
@@ -637,8 +637,8 @@
    "mayus": true
   },
   {
-   "id": "mx3ulm4r7ipwg",
-   "tipo": "colegio",
+   "id": "mx4qd9mak86i7",
+   "tipo": "arcometa",
    "lat": 38.955444040049564,
    "lon": -5.861478256532845,
    "tam": 64,
@@ -650,8 +650,8 @@
    "mayus": true
   },
   {
-   "id": "mx3ulm9b5ttsx",
-   "tipo": "toros",
+   "id": "mx4qd9r7rahvb",
+   "tipo": "aparcamiento",
    "lat": 38.955845203316095,
    "lon": -5.861478256532845,
    "tam": 64,
@@ -663,8 +663,8 @@
    "mayus": true
   },
   {
-   "id": "mx3ulmdwox088",
-   "tipo": "centrosalud",
+   "id": "mx4qd9vs87xfx",
+   "tipo": "parque",
    "lat": 38.95625816313012,
    "lon": -5.861478256532845,
    "tam": 64,
@@ -676,11 +676,11 @@
    "mayus": true
   },
   {
-   "id": "mx3ulmjovpx6m",
-   "tipo": "agente",
+   "id": "mx4qda0h1jwyt",
+   "tipo": "ayuntamiento",
    "lat": 38.95665932178803,
    "lon": -5.861478256532845,
-   "tam": 76,
+   "tam": 64,
    "rot": 0,
    "texto": "",
    "ttam": 13,
@@ -689,11 +689,11 @@
    "mayus": true
   },
   {
-   "id": "mx3ulmopftogr",
-   "tipo": "agentebusto",
+   "id": "mx4qda540v0eh",
+   "tipo": "colegio",
    "lat": 38.957060478174945,
    "lon": -5.861478256532845,
-   "tam": 56,
+   "tam": 64,
    "rot": 0,
    "texto": "",
    "ttam": 13,
@@ -702,11 +702,11 @@
    "mayus": true
   },
   {
-   "id": "mx3ulmtnshi4f",
-   "tipo": "patrulla",
+   "id": "mx4qda9nm38uy",
+   "tipo": "toros",
    "lat": 38.95747343090707,
    "lon": -5.861478256532845,
-   "tam": 84,
+   "tam": 64,
    "rot": 0,
    "texto": "",
    "ttam": 13,
@@ -715,8 +715,8 @@
    "mayus": true
   },
   {
-   "id": "mx3ulmybllva2",
-   "tipo": "valla",
+   "id": "mx4qdaeoghzal",
+   "tipo": "centrosalud",
    "lat": 38.954629907616216,
    "lon": -5.860765131856035,
    "tam": 64,
@@ -728,9 +728,61 @@
    "mayus": true
   },
   {
-   "id": "mx3uln2uzifnj",
-   "tipo": "cono",
+   "id": "mx4qdak9990fy",
+   "tipo": "agente",
    "lat": 38.95504287451212,
+   "lon": -5.860765131856035,
+   "tam": 76,
+   "rot": 0,
+   "texto": "",
+   "ttam": 13,
+   "color": "#1d5fb5",
+   "halo": "#ffffff",
+   "mayus": true
+  },
+  {
+   "id": "mx4qdaoyyawz5",
+   "tipo": "agentebusto",
+   "lat": 38.955444040049564,
+   "lon": -5.860765131856035,
+   "tam": 56,
+   "rot": 0,
+   "texto": "",
+   "ttam": 13,
+   "color": "#1d5fb5",
+   "halo": "#ffffff",
+   "mayus": true
+  },
+  {
+   "id": "mx4qdatkk07ye",
+   "tipo": "patrulla",
+   "lat": 38.955845203316095,
+   "lon": -5.860765131856035,
+   "tam": 84,
+   "rot": 0,
+   "texto": "",
+   "ttam": 13,
+   "color": "#1d5fb5",
+   "halo": "#ffffff",
+   "mayus": true
+  },
+  {
+   "id": "mx4qdayaix57b",
+   "tipo": "valla",
+   "lat": 38.95625816313012,
+   "lon": -5.860765131856035,
+   "tam": 64,
+   "rot": 0,
+   "texto": "",
+   "ttam": 13,
+   "color": "#1d5fb5",
+   "halo": "#ffffff",
+   "mayus": true
+  },
+  {
+   "id": "mx4qdb2wufvw2",
+   "tipo": "cono",
+   "lat": 38.95665932178803,
    "lon": -5.860765131856035,
    "tam": 44,
    "rot": 0,
@@ -741,9 +793,9 @@
    "mayus": true
   },
   {
-   "id": "mx3uln7n5rpmq",
+   "id": "mx4qdb7gtwnfs",
    "tipo": "raya",
-   "lat": 38.955444040049564,
+   "lat": 38.957060478174945,
    "lon": -5.860765131856035,
    "tam": 90,
    "rot": 0,
@@ -754,9 +806,9 @@
    "mayus": true
   },
   {
-   "id": "mx3ulnc6q671l",
+   "id": "mx4qdbc627r85",
    "tipo": "cinta",
-   "lat": 38.955845203316095,
+   "lat": 38.95747343090707,
    "lon": -5.860765131856035,
    "tam": 90,
    "rot": 0,
@@ -767,10 +819,10 @@
    "mayus": true
   },
   {
-   "id": "mx3ulnh0ik5in",
+   "id": "mx4qdbgq1dcep",
    "tipo": "moto",
-   "lat": 38.95625816313012,
-   "lon": -5.860765131856035,
+   "lat": 38.954629907616216,
+   "lon": -5.860036834313761,
    "tam": 70,
    "rot": 0,
    "texto": "",
@@ -780,10 +832,10 @@
    "mayus": true
   },
   {
-   "id": "mx3ulnlxykg4u",
+   "id": "mx4qdblc5y0qb",
    "tipo": "ambulancia",
-   "lat": 38.95665932178803,
-   "lon": -5.860765131856035,
+   "lat": 38.95504287451212,
+   "lon": -5.860036834313761,
    "tam": 84,
    "rot": 0,
    "texto": "",
@@ -793,10 +845,10 @@
    "mayus": true
   },
   {
-   "id": "mx3ulnqne745c",
+   "id": "mx4qdbpy38t16",
    "tipo": "cartel",
-   "lat": 38.957060478174945,
-   "lon": -5.860765131856035,
+   "lat": 38.955444040049564,
+   "lon": -5.860036834313761,
    "tam": 80,
    "rot": 0,
    "texto": "",
@@ -819,5 +871,5 @@
   "fondo": "#ffffff",
   "color": "#101828"
  },
- "libId": "mx3umiy9kodcx"
+ "libId": "mx4qeayobcnpx"
 }

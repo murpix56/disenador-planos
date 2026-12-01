@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261130b';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261130b';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261130b';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261201a';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261201a';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261201a';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -339,7 +339,7 @@ function vistaNombres() {
     <label class="ck sep"><input type="checkbox" id="abrev" ${S.abreviar ? 'checked' : ''}><span>Abreviar al crear (C/, Avda., Pza., Pº, Trv., Cno.)</span></label>
     <p class="mut small">Arrastra un nombre en el mapa para moverlo. El giro se suma a la dirección de la calle.</p>`;
 }
-const CATS = { trafico: { nombre: 'Señales de tráfico', items: TRAFICO }, referencia: { nombre: 'Puntos de referencia', items: REFERENCIAS }, cortes: { nombre: 'Cortes de calle', items: CORTES } };
+const CATS = { trafico: { nombre: 'Señales de tráfico', items: TRAFICO }, flechas: { nombre: 'Flechas (giros y sentido)', items: FLECHAS }, referencia: { nombre: 'Puntos de referencia', items: REFERENCIAS }, cortes: { nombre: 'Cortes de calle', items: CORTES } };
 const iconos = {};
 function icono(tipo) { if (!iconos[tipo]) { const c = document.createElement('canvas'); c.width = c.height = 88; dibujarSenal(c.getContext('2d'), tipo, 44, 46, 66, 1); iconos[tipo] = c.toDataURL(); } return iconos[tipo]; }
 function vistaSenales() {

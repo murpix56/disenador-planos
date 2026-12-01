@@ -167,7 +167,9 @@ export const TRAFICO = { prohibido: 'Dirección prohibida', obras: 'Obras', peli
 export const REFERENCIAS = { iglesia: 'Iglesia', edificio: 'Edificio', fuente: 'Fuente', futbol: 'Campo de fútbol', arco: 'Arco (sin texto)', arcosalida: 'Arco de salida', arcometa: 'Arco de meta', aparcamiento: 'Aparcamiento', parque: 'Parque / árbol', ayuntamiento: 'Ayuntamiento', colegio: 'Colegio', toros: 'Plaza de toros', centrosalud: 'Centro de salud' };
 /* Objetos para cortes de calle (dibujos): agente, coche patrulla, valla, cono, raya y cinta; no salen en la leyenda */
 export const CORTES = { agente: 'Agente regulando el tráfico', agentebusto: 'Agente (icono)', patrulla: 'Coche patrulla', valla: 'Valla', cono: 'Cono', raya: 'Raya de corte', cinta: 'Cinta rojiblanca', moto: 'Moto de policía', ambulancia: 'Ambulancia', cartel: 'Cartel calle cortada', desvio: 'Panel de desvío' };
-export const SENALES = { ...TRAFICO, ...REFERENCIAS, ...CORTES };
+/* Flechas sueltas (la misma flecha azul con contorno blanco que se pone en los trazos): recta, doble sentido y giros; no salen en la leyenda */
+export const FLECHAS = { flrecta: 'Flecha recta', fldoble: 'Flecha de doble sentido', flizq: 'Giro a la izquierda', flder: 'Giro a la derecha' };
+export const SENALES = { ...TRAFICO, ...FLECHAS, ...REFERENCIAS, ...CORTES };
 const poli = (ctx, pts, fill, borde) => { ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (borde) { ctx.strokeStyle = borde; ctx.stroke(); } };
 const rect = (ctx, x, y, w, h, fill, borde) => poli(ctx, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], fill, borde);
 const disco = (ctx, x, y, r, fill, borde) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (borde) { ctx.strokeStyle = borde; ctx.stroke(); } };
@@ -317,6 +319,15 @@ function triangulo(ctx, s, k) {
   sombra(ctx, k); ctx.fillStyle = '#fff'; ctx.fill(); sinSombra(ctx);
   ctx.lineWidth = s * 0.12; ctx.strokeStyle = '#d92d20'; ctx.lineJoin = 'round'; ctx.stroke();
 }
+/* Flecha suelta: misma forma y colores que las flechas de los trazos; con rot 0 apunta hacia arriba (o sube y gira) */
+function dibujarFlecha(ctx, tipo, s, k) {
+  ctx.fillStyle = '#1d5fb5'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, s * 0.04); ctx.lineJoin = 'round';
+  if (tipo === 'flrecta' || tipo === 'fldoble') { sombra(ctx, k); flecha(ctx, 0, 0, -Math.PI / 2, s * 0.62, tipo === 'fldoble'); sinSombra(ctx); flecha(ctx, 0, 0, -Math.PI / 2, s * 0.62, tipo === 'fldoble'); return; }
+  const u = s / 66; ctx.save(); ctx.scale(tipo === 'flder' ? -u : u, u); ctx.translate(13, -4);
+  ctx.beginPath(); ctx.moveTo(1, 40); ctx.lineTo(1, 8); ctx.arc(-8, 8, 9, 0, -Math.PI / 2, true); ctx.lineTo(-12, -1); ctx.lineTo(-12, 12); ctx.lineTo(-46, -10); ctx.lineTo(-12, -32); ctx.lineTo(-12, -19); ctx.lineTo(-8, -19);
+  ctx.arc(-8, 8, 27, -Math.PI / 2, 0, false); ctx.lineTo(19, 40); ctx.closePath();
+  ctx.lineWidth = ctx.lineWidth / u; sombra(ctx, k); ctx.fill(); sinSombra(ctx); ctx.stroke(); ctx.fill(); ctx.restore();
+}
 /* Dibuja una señal centrada en (x, y); s = tamaño en píxeles; k = escala (para sombras) */
 export function dibujarSenal(ctx, tipo, x, y, s, k = 1, rot = 0) {
   ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot * Math.PI / 180); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; const r = s / 2;
@@ -366,6 +377,8 @@ export function dibujarSenal(ctx, tipo, x, y, s, k = 1, rot = 0) {
     ctx.lineWidth = s * 0.028; ctx.beginPath(); ctx.moveTo(-s * 0.01, s * 0.08); ctx.lineTo(s * 0.12, s * 0.22); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(s * 0.1, s * 0.22); ctx.lineTo(s * 0.17, s * 0.2); ctx.lineTo(s * 0.15, s * 0.28); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(s * 0.13, s * 0.3); ctx.lineTo(s * 0.18, s * 0.22); ctx.lineTo(s * 0.25, s * 0.21); ctx.lineTo(s * 0.31, s * 0.3); ctx.closePath(); ctx.fill();
+  } else if (FLECHAS[tipo]) {
+    dibujarFlecha(ctx, tipo, s, k);
   } else if (REFERENCIAS[tipo]) {
     dibujarRef(ctx, tipo, s);
   } else if (CORTES[tipo]) {
@@ -423,7 +436,7 @@ export function filasLeyenda(p) {
   const filas = [];
   for (const t of p.trazos) if (t.visible !== false && t.segs.length) filas.push({ key: 't:' + t.id, k: 'linea', t, txt: t.nombre });
   if (p.trazos.some(t => t.visible !== false && t.flechas && t.flechas.on)) { const t = p.trazos.find(q => q.visible !== false && q.flechas && q.flechas.on); filas.push({ key: 'flecha', k: 'flecha', t, txt: t.flechas.doble ? 'Doble sentido' : 'Sentido de la marcha' }); }
-  [...new Set(p.marcas.map(m => m.tipo))].filter(tp => !REFERENCIAS[tp] && !CORTES[tp]).forEach(tp => filas.push({ key: 's:' + tp, k: 'senal', tp, txt: SENALES[tp] }));
+  [...new Set(p.marcas.map(m => m.tipo))].filter(tp => !REFERENCIAS[tp] && !CORTES[tp] && !FLECHAS[tp]).forEach(tp => filas.push({ key: 's:' + tp, k: 'senal', tp, txt: SENALES[tp] }));
   return filas;
 }
 function leyenda(ctx, v, p, area) {
