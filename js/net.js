@@ -1,10 +1,30 @@
 /* Callejero (OpenStreetMap vía Overpass), grafo, ajuste a calle, rutas y localización de tramos por nombre */
-import { lsGet, lsSet, normName, lengthM } from './util.js?v=20261201b';
+import { lsGet, lsSet, idbGet, idbSet, normName, lengthM } from './util.js?v=20261229a';
 
 /* Zona de trabajo (localidad cuyo callejero se descarga). Por defecto, Don Benito; se puede cambiar desde la pestaña Plano. */
 export const DON_BENITO = { id: 'don-benito', nombre: 'Don Benito', center: [38.9565, -5.8612], bbox: [38.936, -5.884, 38.976, -5.838] };   // bbox: S, O, N, E (casco urbano Don Benito–Villanueva)
 export const CFG = { ...DON_BENITO, zoom: 15, snapMax: 70 };
 const NET_KEY = 'plano.callejero.v1', ZONA_KEY = 'plano.zona.v1';
+/* Servidores de Overpass (gratuitos y a veces saturados): se prueban por turno y se repite la ronda si todos fallan */
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://lz4.overpass-api.de/api/interpreter'];
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+async function leerCache(k) { const v = await idbGet(k); if (v) return v; try { return JSON.parse(lsGet(k, 'null')); } catch { return null; } }
+async function guardarCache(k, v) { if (!(await idbSet(k, v))) lsSet(k, JSON.stringify(v)); }
+async function overpass(q) {
+  let lastErr;
+  for (let ronda = 0; ronda < 2; ronda++) {
+    if (ronda) await pausa(2500);
+    for (const url of OVERPASS) {
+      try {
+        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 40000);
+        const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+        clearTimeout(to); if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      } catch (err) { lastErr = err; }
+    }
+  }
+  throw lastErr;
+}
 const KY = 111320; let KX = 111320 * Math.cos(CFG.center[0] * Math.PI / 180);
 export function setZona(z, recordar = true) {
   Object.assign(CFG, { id: z.id, nombre: z.nombre, center: z.center, bbox: z.bbox });
@@ -90,25 +110,14 @@ export function buildNet(ways) {
 async function fetchOverpass() {
   const [s, w, n, e] = CFG.bbox;
   const q = `[out:json][timeout:60];way["highway"]["highway"!~"^(footway|steps|path|cycleway|bridleway|proposed|construction|corridor|elevator|platform|raceway|bus_guideway)$"]["service"!~"^(parking_aisle|driveway)$"](${s},${w},${n},${e});out geom;`;
-  const endpoints = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-  let lastErr;
-  for (const url of endpoints) {
-    try {
-      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 50000);
-      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
-      clearTimeout(to);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json(), ways = [];
-      for (const el of j.elements || []) {
-        if (el.type !== 'way' || !el.geometry || !el.nodes || el.nodes.length !== el.geometry.length) continue;
-        const g = []; for (const p of el.geometry) g.push(+p.lat.toFixed(6), +p.lon.toFixed(6));
-        ways.push({ n: el.nodes, g, name: (el.tags && (el.tags.name || el.tags.ref)) || '', h: (el.tags && el.tags.highway) || '' });
-      }
-      if (!ways.length) throw new Error('respuesta vacía');
-      return ways;
-    } catch (err) { lastErr = err; }
+  const j = await overpass(q), ways = [];
+  for (const el of j.elements || []) {
+    if (el.type !== 'way' || !el.geometry || !el.nodes || el.nodes.length !== el.geometry.length) continue;
+    const g = []; for (const p of el.geometry) g.push(+p.lat.toFixed(6), +p.lon.toFixed(6));
+    ways.push({ n: el.nodes, g, name: (el.tags && (el.tags.name || el.tags.ref)) || '', h: (el.tags && el.tags.highway) || '' });
   }
-  throw lastErr;
+  if (!ways.length) throw new Error('respuesta vacía');
+  return ways;
 }
 
 /* Zonas verdes (parques, jardines, césped, arbolado) para el fondo Beige: descarga aparte y caché propia */
@@ -124,29 +133,20 @@ async function fetchVerdes() {
   const [s, w, n, e] = CFG.bbox, bb = `(${s},${w},${n},${e})`;
   const q = `[out:json][timeout:60];(way["leisure"~"^(park|garden|playground|recreation_ground|nature_reserve|common)$"]${bb};way["landuse"~"^(grass|forest|meadow|recreation_ground|village_green)$"]${bb};way["natural"~"^(wood|scrub|grassland)$"]${bb};);out geom;`;
   const ok = t => !!t && (/^(park|garden|playground|recreation_ground|nature_reserve|common)$/.test(t.leisure || '') || /^(grass|forest|meadow|recreation_ground|village_green)$/.test(t.landuse || '') || /^(wood|scrub|grassland)$/.test(t.natural || ''));
-  let lastErr;
-  for (const url of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
-    try {
-      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 50000);
-      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
-      clearTimeout(to); if (!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json(), areas = [];
-      for (const el of j.elements || []) {
-        if (el.type !== 'way' || !el.geometry || el.geometry.length < 4 || !ok(el.tags)) continue;
-        const g = []; for (const p of el.geometry) g.push(+p.lat.toFixed(6), +p.lon.toFixed(6)); areas.push(g);
-      }
-      return areas;
-    } catch (err) { lastErr = err; }
+  const j = await overpass(q), areas = [];
+  for (const el of j.elements || []) {
+    if (el.type !== 'way' || !el.geometry || el.geometry.length < 4 || !ok(el.tags)) continue;
+    const g = []; for (const p of el.geometry) g.push(+p.lat.toFixed(6), +p.lon.toFixed(6)); areas.push(g);
   }
-  throw lastErr;
+  return areas;
 }
 let loadingV = null;
 export function loadVerdes(force) {
   if (net.verdes && !force) return Promise.resolve(true);
   if (loadingV && !force) return loadingV;
   loadingV = (async () => {
-    if (!force) { try { const c = JSON.parse(lsGet(VERDES_KEY, 'null')); if (c && Array.isArray(c.areas) && (c.zona || DON_BENITO.id) === CFG.id) { buildVerdes(c.areas); return true; } } catch { /* caché corrupta */ } }
-    try { const areas = await fetchVerdes(); buildVerdes(areas); lsSet(VERDES_KEY, JSON.stringify({ t: Date.now(), zona: CFG.id, areas })); return true; }
+    if (!force) { try { const c = await leerCache(VERDES_KEY); if (c && Array.isArray(c.areas) && (c.zona || DON_BENITO.id) === CFG.id) { buildVerdes(c.areas); return true; } } catch { /* caché corrupta */ } }
+    try { const areas = await fetchVerdes(); buildVerdes(areas); await guardarCache(VERDES_KEY, { t: Date.now(), zona: CFG.id, areas }); return true; }
     catch (err) { console.warn(err); return false; }
     finally { loadingV = null; }
   })();
@@ -159,12 +159,12 @@ export function loadNet(force, status = () => {}) {
   if (loading && !force) return loading;
   loading = (async () => {
     if (!force) {
-      try { const c = JSON.parse(lsGet(NET_KEY, 'null')); if (c && c.ways && c.ways.length && (c.zona || DON_BENITO.id) === CFG.id) { buildNet(c.ways); status(`Callejero: ${c.ways.length} vías`, 'ok'); return true; } } catch { /* caché corrupta */ }
+      try { const c = await leerCache(NET_KEY); if (c && c.ways && c.ways.length && (c.zona || DON_BENITO.id) === CFG.id) { buildNet(c.ways); status(`Callejero: ${c.ways.length} vías`, 'ok'); return true; } } catch { /* caché corrupta */ }
     }
     status('Callejero: descargando…', '');
     try {
       const ways = await fetchOverpass();
-      buildNet(ways); lsSet(NET_KEY, JSON.stringify({ t: Date.now(), zona: CFG.id, ways }));
+      buildNet(ways); await guardarCache(NET_KEY, { t: Date.now(), zona: CFG.id, ways });
       status(`Callejero: ${ways.length} vías`, 'ok'); return true;
     } catch (err) {
       console.warn(err); status('Sin callejero · trazado libre', 'bad'); return false;

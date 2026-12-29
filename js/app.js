@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261201b';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261201b';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261201b';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229a';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229a';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229a';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -498,7 +498,7 @@ const alClic = ev => {
   }
 };
 panel.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'zonaTxt' && ev.target.value.trim()) cambiarZona(ev.target.value.trim()); });
-panel.addEventListener('click', alClic); $('#tabs').addEventListener('click', alClic);
+panel.addEventListener('click', alClic); $('#avisoCalles').addEventListener('click', alClic); $('#tabs').addEventListener('click', alClic);
 $('#fileProy').addEventListener('change', async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   try { const j = JSON.parse(await f.text()); if (!j || !Array.isArray(j.trazos)) throw new Error('No es un plano'); delete j.libId; S.p = normalizar(j); S.sel = { trazo: null, label: null }; guardar(); aplicarBase(); render(); redibujar(); aviso('Plano abierto'); }
@@ -540,9 +540,12 @@ function estadoCalles(txt) { S.netTxt = txt; actualizarEstado(); if (S.tab === '
 const ICONOS = { chev: 'M15 6l-6 6 6 6', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3', folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z', download: 'M12 4v11M7 10l5 5 5-5M5 20h14', panel: 'M4 5h16v14H4zM9 5v14', luna: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
   sol: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', senal: 'M12 4l9 16H3zM12 10v4M12 17v.4', nota: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5', encuadre: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', marco: 'M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14' };
 function pintarIconos() { document.querySelectorAll('i[data-ic]').forEach(e => { e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONOS[e.dataset.ic] || '') + '"/></svg>'; }); }
+/* Aviso sobre el mapa solo cuando faltan las calles (sin ellas los fondos gris y beige quedan vacíos): descargando o error con botón de reintento */
 function actualizarEstado() {
-  const l = $('#chipLoc'); if (!l) return; const sin = !net.ready && /^Sin /.test(S.netTxt);
-  l.textContent = sin ? 'Sin callejero · trazado libre' : CFG.nombre + (net.ready ? ' · ' + net.nways.toLocaleString('es-ES') + ' vías' : ' · cargando…'); l.className = 'chip ' + (sin ? 'warn' : 'acc');
+  const b = $('#avisoCalles'); if (!b) return; const sin = !net.ready && /^Sin /.test(S.netTxt);
+  if (net.ready) { b.hidden = true; return; }
+  b.hidden = false; b.className = 'avisoc' + (sin ? ' mal' : '');
+  b.innerHTML = sin ? '<b>No se han podido descargar las calles.</b> El servicio gratuito de OpenStreetMap no responde ahora mismo. <button class="btn" data-act="red-calles">Reintentar</button>' : 'Descargando las calles…';
 }
 function aplicarTema(t) { const d = document.documentElement; if (t === 'oscuro') d.setAttribute('data-tema', 'oscuro'); else d.removeAttribute('data-tema'); const i = $('#btnTema i'); if (i) { i.dataset.ic = t === 'oscuro' ? 'sol' : 'luna'; pintarIconos(); } lsSet('plano.tema', t); }
 $('#btnTema').onclick = () => aplicarTema(document.documentElement.hasAttribute('data-tema') ? 'claro' : 'oscuro');

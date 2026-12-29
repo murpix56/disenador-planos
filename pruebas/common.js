@@ -13,6 +13,7 @@ exports.fake = (() => {
 exports.PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64');
 exports.mockNet = async page => {
   await page.route('**/overpass-api.de/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ elements: exports.fake.elements }) }));
+  await page.route('**/*.ign.es/**', r => r.fulfill({ status: 200, contentType: 'image/png', body: exports.PNG }));
   await page.route('**/tile.openstreetmap.org/**', r => r.fulfill({ status: 200, contentType: 'image/png', body: exports.PNG }));
 };
 exports.ll = (i, j) => [exports.fake.lat0 + i * exports.fake.dl, exports.fake.lon0 + j * exports.fake.dn];

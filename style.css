@@ -166,3 +166,10 @@ select.txt{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:
 #btnPanel i{width:14px;height:14px} #app.sinpanel #btnPanel i{transform:rotate(180deg)}
 
 @media (max-width:860px){#btnPanel{display:none}}
+
+/* Aviso de que faltan las calles (fondos gris y beige vacíos) */
+.avisoc{position:absolute;z-index:950;top:12px;left:50%;transform:translateX(-50%);max-width:min(460px,calc(100% - 140px));background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:9px 14px;font-size:13px;box-shadow:var(--sh);text-align:center;line-height:1.35}
+.avisoc[hidden]{display:none}
+.avisoc.mal{border-color:#d92d20}
+.avisoc .btn{margin-top:6px;display:block;margin-left:auto;margin-right:auto}
+@media (max-width:860px){.avisoc{top:56px;max-width:calc(100% - 24px)}}

@@ -10,3 +10,7 @@ export function distM(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 export const lengthM = path => { let s = 0; for (let k = 1; k < path.length; k++) s += distM(path[k - 1], path[k]); return s; };
+/* Caché grande (callejero, zonas verdes) en IndexedDB: localStorage solo admite ~5 MB y se llena con las miniaturas de «Mis planos» */
+const idb = () => new Promise((res, rej) => { try { const q = indexedDB.open('plano', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } });
+export const idbGet = async k => { try { const d = await idb(); return await new Promise(r => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(undefined); }); } catch { return undefined; } };
+export const idbSet = async (k, v) => { try { const d = await idb(); return await new Promise(r => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => r(true); t.onerror = () => r(false); t.onabort = () => r(false); }); } catch { return false; } };
