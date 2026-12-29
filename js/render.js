@@ -1,5 +1,5 @@
 /* Motor de dibujo: el MISMO código pinta la pantalla y la imagen que se descarga. */
-import { net, merc, manzanas } from './net.js?v=20261229e';
+import { net, merc, manzanas } from './net.js?v=20261229f';
 
 export const FUENTE = '"Montserrat","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 export const ESTILO_CARTEL = { color: '#1d5fb5', halo: '#ffffff', negrita: true, mayus: true, tam: 14 };
@@ -83,6 +83,13 @@ function flecha(ctx, x, y, ang, s, doble = false) {
 }
 /* Zonas sin flechas (ancladas al mapa, en metros) convertidas a píxeles de esta vista */
 const zonasPx = (v, f) => (f.sin || []).map(z => { const m = merc(z.lat, z.lon), q = v.px(m[0], m[1]); return { x: q[0], y: q[1], r: z.r / v.mpp }; });
+/* Rectángulo real que ocupa un nombre de calle (girado como se dibuja), para que las flechas solo se aparten si de verdad lo tocan */
+function cajaNombre(ctx, v, l, segs) {
+  const k = v.k, m = merc(l.lat, l.lon), [x, y] = v.px(m[0], m[1]), size = l.tam * k, lineas = (l.mayus ? String(l.texto).toUpperCase() : String(l.texto)).split('\n');
+  ctx.save(); ctx.font = `${l.negrita ? 800 : 500} ${size}px ${FUENTE}`; let ancho = 0; lineas.forEach(q => { ancho = Math.max(ancho, ctx.measureText(q).width); }); ctx.restore();
+  const hw = ancho / 2 + (l.caja ? size * 0.55 : size * 0.15), hh = size * 1.12 * lineas.length / 2 + (l.caja ? size * 0.32 : size * 0.1);
+  return { x, y, ang: angAuto(segs, x, y) + (l.giro || 0) * Math.PI / 180, hw, hh };
+}
 function flechas(ctx, v, t, segs, evitar = []) {
   const f = t.flechas, k = v.k, size = f.tam * k, sep = f.sep * k; if (sep < 8 || size < 1) return;
   const L = size * (f.doble ? 2.2 : 1.5), zonas = zonasPx(v, f);
@@ -100,7 +107,7 @@ function flechas(ctx, v, t, segs, evitar = []) {
       for (const o of [0, 0.12, -0.12, 0.24, -0.24, 0.36, -0.36]) {
         const d = nominal + o * sep; if (d <= 0 || d >= total || d - ultimo < sep * 0.6 || !recta(d) || !recta(Math.max(L / 2, d - L * 0.6)) || !recta(Math.min(total - L / 2, d + L * 0.6))) continue;
         const [ax, ay, ang] = pos(d);
-        if (zonas.some(z => Math.hypot(z.x - ax, z.y - ay) < z.r) || evitar.some(e => Math.hypot(e.x - ax, e.y - ay) < e.r + size * 0.6)) continue;
+        if (zonas.some(z => Math.hypot(z.x - ax, z.y - ay) < z.r) || evitar.some(e => { const dx = ax - e.x, dy = ay - e.y, c = Math.cos(-e.ang), sn = Math.sin(-e.ang), lx = dx * c - dy * sn, ly = dx * sn + dy * c; return Math.abs(lx) < e.hw + size * 0.7 && Math.abs(ly) < e.hh + size * 0.7; })) continue;
         flecha(ctx, ax, ay, ang, size, !!f.doble); ultimo = d; break;
       }
       nominal += sep;
@@ -116,7 +123,7 @@ function trazo(ctx, v, t, ui, hits, cache) {
   if (ui.ui && ui.sel && ui.sel.trazo === t.id) { ctx.strokeStyle = 'rgba(29,95,181,.28)'; ctx.lineWidth = w + 16; trazar(); }
   if (t.borde !== false && !t.discontinuo) { ctx.strokeStyle = t.bordeColor || '#ffffff'; ctx.lineWidth = w + Math.min(5 * k, Math.max(1.2 * k, w * 0.72)); trazar(); }
   ctx.strokeStyle = t.color; ctx.lineWidth = w; if (t.discontinuo) ctx.setLineDash([w * 2.2, w * 1.6]); trazar(); ctx.setLineDash([]);
-  if (t.flechas && t.flechas.on) flechas(ctx, v, t, segs, t.etiquetas.filter(l => l.visible !== false).map(l => { const m = merc(l.lat, l.lon), q = v.px(m[0], m[1]); return { x: q[0], y: q[1], r: String(l.texto).length * l.tam * k * (l.caja ? 0.4 : 0.33) }; }));
+  if (t.flechas && t.flechas.on) flechas(ctx, v, t, segs, t.etiquetas.filter(l => l.visible !== false).map(l => cajaNombre(ctx, v, l, segs)));
   if (ui.ui && ui.sel && ui.sel.trazo === t.id && t.flechas) for (const z of zonasPx(v, t.flechas)) { ctx.save(); ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.fillStyle = 'rgba(217,45,32,.10)'; ctx.fill(); ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#d92d20'; ctx.stroke(); ctx.restore(); }
   hits.trazos.push({ id: t.id, segs, w: Math.max(w, 16) });
 }

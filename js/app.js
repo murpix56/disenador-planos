@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229e';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229e';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229e';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229f';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229f';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229f';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -329,26 +329,30 @@ const nombresAmbito = () => { const t = selTrazoObj(); return (S.ambNombres === 
 function vistaNombres() {
   const t = selTrazoObj(), todos = nombresAmbito();
   if (!S.p.trazos.length) return '<p class="vacio">Aún no hay trazos. Dibuja uno en «Trazos» y sus nombres de calle aparecerán aquí.</p>';
-  const l = S.sel.label && buscarEt(S.sel.label), ref = (l && todos.includes(l) ? l : todos[0]);
-  const general = ref ? `<h3>Estilo de ${S.ambNombres === 'trazo' && t ? 'los nombres de «' + esc(t.nombre) + '»' : 'todos los nombres'}</h3><div class="card">
-      ${S.p.trazos.length > 1 ? `<div class="seg"><button data-act="ambito" data-v="todos" class="${S.ambNombres === 'trazo' ? '' : 'on'}">Todos los trazos</button><button data-act="ambito" data-v="trazo" class="${S.ambNombres === 'trazo' ? 'on' : ''}" ${t ? '' : 'disabled'}>Solo el seleccionado</button></div>` : ''}
-      <div class="btns"><button class="btn" data-act="cartel-todos" title="Azul, mayúsculas, borde blanco">Estilo cartel</button><button class="btn" data-act="caja-todos" title="Caja blanca con texto negro">Estilo caja</button></div>
-      ${rg('ln', 'tam', 'Tamaño', 4, 60, 1, ref.tam)}${cl('ln', 'color', 'Color del texto', ref.color)}${ref.caja ? '' : cl('ln', 'halo', 'Contorno del texto', ref.halo)}
-      <div class="dos">${ck('ln', 'negrita', 'Negrita', ref.negrita)}${ck('ln', 'mayus', 'MAYÚSCULAS', ref.mayus)}</div>
-      ${ck('ln', 'caja', 'Nombre dentro de una caja', ref.caja)}${ref.caja ? `${cl('ln', 'fondo', 'Color de la caja', ref.fondo)}${cl('ln', 'cborde', 'Borde de la caja', ref.cborde)}${rg('ln', 'cbw', 'Grosor del borde de la caja', 0, 6, 0.5, ref.cbw)}` : ''}
-      <p class="mut small">Los cambios se aplican a la vez a ${todos.length} nombre${todos.length === 1 ? '' : 's'}.</p></div>` : '';
-  return `${general}
-    <h3>${t ? 'Nombres de «' + esc(t.nombre) + '»' : 'Nombres de un trazo'}</h3>
-    ${t ? `<div class="btns"><button class="btn" data-act="colocar">＋ Añadir nombre</button></div>` : '<p class="mut small">Selecciona un trazo (en «Trazos» o pulsándolo en el mapa) para ver y editar uno a uno sus nombres.</p>'}
-    ${S.colocar ? '<div class="hint">Pulsa en el mapa donde quieras el nombre.</div>' : ''}
-    ${t && t.etiquetas.length ? `<div class="lista">${t.etiquetas.map(x => `<div class="fila${x.id === S.sel.label ? ' on' : ''}"><label class="vis"><input type="checkbox" ${x.visible !== false ? 'checked' : ''} data-o="lab" data-id="${x.id}" data-k="visible" data-ty="b" title="Mostrar u ocultar"></label><input class="txt" value="${esc(x.texto)}" data-o="lab" data-id="${x.id}" data-k="texto" data-ty="s" data-foco="${x.id}"><button class="ico" data-act="sell" data-id="${x.id}" title="Editar solo este nombre">✎</button></div>`).join('')}</div>` : (t ? '<p class="vacio">Este trazo no tiene nombres. Añade uno o vuelve a dibujarlo siguiendo calles.</p>' : '')}
-    ${l ? `<h3>Solo este nombre</h3><div class="card">
+  const l = S.sel.label && buscarEt(S.sel.label);
+  /* Dos modos: con un nombre seleccionado se editan solo sus propiedades; sin selección, las de todos los nombres a la vez */
+  const solo = l ? `<h3>Nombre seleccionado</h3><div class="card">
+      <b class="nsel">${esc(l.texto)}</b>
       ${rg('lab', 'tam', 'Tamaño', 4, 60, 1, l.tam, l.id)}${cl('lab', 'color', 'Color del texto', l.color, l.id)}${l.caja ? '' : cl('lab', 'halo', 'Contorno del texto', l.halo, l.id)}
       ${rg('lab', 'giro', 'Giro (°)', -180, 180, 1, l.giro, l.id)}
       <div class="btns"><button class="btn" data-act="giro-et" data-g="-90">⟲ 90°</button><button class="btn" data-act="giro-et" data-g="90">⟳ 90°</button><button class="btn" data-act="giro-et" data-g="180">180°</button><button class="btn" data-act="giro-et" data-g="0">Recto</button></div>
       <div class="dos">${ck('lab', 'negrita', 'Negrita', l.negrita, l.id)}${ck('lab', 'mayus', 'MAYÚSCULAS', l.mayus, l.id)}</div>
       ${ck('lab', 'caja', 'Nombre dentro de una caja', l.caja, l.id)}${l.caja ? `${cl('lab', 'fondo', 'Color de la caja', l.fondo, l.id)}${cl('lab', 'cborde', 'Borde de la caja', l.cborde, l.id)}${rg('lab', 'cbw', 'Grosor del borde de la caja', 0, 6, 0.5, l.cbw, l.id)}` : ''}</div>
-      <div class="btns"><button class="btn dng" data-act="quitar-et" data-id="${l.id}">Quitar</button></div>` : ''}
+      <div class="btns"><button class="btn" data-act="sel-nada-et">‹ Todos los nombres</button><button class="btn dng" data-act="quitar-et" data-id="${l.id}">Quitar</button></div>
+      <p class="mut small">Estás editando solo este nombre. Pulsa fuera, en el mapa, o «Todos los nombres» para cambiar el estilo de todos a la vez.</p>` : '';
+  const ref = todos[0];
+  const general = !l && ref ? `<h3>Estilo de ${S.ambNombres === 'trazo' && t ? 'los nombres de «' + esc(t.nombre) + '»' : 'todos los nombres'}</h3><div class="card">
+      ${S.p.trazos.length > 1 ? `<div class="seg"><button data-act="ambito" data-v="todos" class="${S.ambNombres === 'trazo' ? '' : 'on'}">Todos los trazos</button><button data-act="ambito" data-v="trazo" class="${S.ambNombres === 'trazo' ? 'on' : ''}" ${t ? '' : 'disabled'}>Solo el seleccionado</button></div>` : ''}
+      <div class="btns"><button class="btn" data-act="cartel-todos" title="Azul, mayúsculas, borde blanco">Estilo cartel</button><button class="btn" data-act="caja-todos" title="Caja blanca con texto negro">Estilo caja</button></div>
+      ${rg('ln', 'tam', 'Tamaño', 4, 60, 1, ref.tam)}${cl('ln', 'color', 'Color del texto', ref.color)}${ref.caja ? '' : cl('ln', 'halo', 'Contorno del texto', ref.halo)}
+      <div class="dos">${ck('ln', 'negrita', 'Negrita', ref.negrita)}${ck('ln', 'mayus', 'MAYÚSCULAS', ref.mayus)}</div>
+      ${ck('ln', 'caja', 'Nombre dentro de una caja', ref.caja)}${ref.caja ? `${cl('ln', 'fondo', 'Color de la caja', ref.fondo)}${cl('ln', 'cborde', 'Borde de la caja', ref.cborde)}${rg('ln', 'cbw', 'Grosor del borde de la caja', 0, 6, 0.5, ref.cbw)}` : ''}
+      <p class="mut small">Los cambios se aplican a la vez a ${todos.length} nombre${todos.length === 1 ? '' : 's'}. Pulsa un nombre en el mapa para editar solo ese.</p></div>` : '';
+  return `${solo}${general}
+    <h3>${t ? 'Nombres de «' + esc(t.nombre) + '»' : 'Nombres de un trazo'}</h3>
+    ${t ? `<div class="btns"><button class="btn" data-act="colocar">＋ Añadir nombre</button></div>` : '<p class="mut small">Selecciona un trazo (en «Trazos» o pulsándolo en el mapa) para ver sus nombres uno a uno.</p>'}
+    ${S.colocar ? '<div class="hint">Pulsa en el mapa donde quieras el nombre.</div>' : ''}
+    ${t && t.etiquetas.length ? `<div class="lista">${t.etiquetas.map(x => `<div class="fila${x.id === S.sel.label ? ' on' : ''}"><label class="vis"><input type="checkbox" ${x.visible !== false ? 'checked' : ''} data-o="lab" data-id="${x.id}" data-k="visible" data-ty="b" title="Mostrar u ocultar"></label><input class="txt" value="${esc(x.texto)}" data-o="lab" data-id="${x.id}" data-k="texto" data-ty="s" data-foco="${x.id}"><button class="ico" data-act="sell" data-id="${x.id}" title="Editar solo este nombre">✎</button></div>`).join('')}</div>` : (t ? '<p class="vacio">Este trazo no tiene nombres. Añade uno o vuelve a dibujarlo siguiendo calles.</p>' : '')}
     <label class="ck sep"><input type="checkbox" id="abrev" ${S.abreviar ? 'checked' : ''}><span>Abreviar al crear (C/, Avda., Pza., Pº, Trv., Cno.)</span></label>
     <p class="mut small">Arrastra un nombre en el mapa para moverlo. El giro se suma a la dirección de la calle.</p>`;
 }
@@ -495,6 +499,7 @@ const alClic = ev => {
     case 'copiar': copiarImagen(); break;
     case 'sell': S.sel.label = b.dataset.id; render(); redibujar(); break;
     case 'quitar-et': quitarEtiqueta(b.dataset.id); break;
+    case 'sel-nada-et': S.sel = { ...S.sel, label: null }; render(); redibujar(); break;
     case 'ambito': S.ambNombres = b.dataset.v; render(); break;
     case 'giro-et': { const l = S.sel.label && buscarEt(S.sel.label); if (l) { const g = +b.dataset.g; l.giro = g ? ((((l.giro || 0) + g + 180) % 360) + 360) % 360 - 180 : 0; guardar(); render(); redibujar(); } break; }
     case 'caja-todos': { const ls = nombresAmbito(); ls.forEach(l => Object.assign(l, { caja: true, fondo: '#ffffff', cborde: '#101828', cbw: 2, color: '#101828', negrita: true, mayus: true })); guardar(); render(); redibujar(); } break;
