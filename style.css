@@ -173,3 +173,5 @@ select.txt{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:
 .avisoc.mal{border-color:#d92d20}
 .avisoc .btn{margin-top:6px;display:block;margin-left:auto;margin-right:auto}
 @media (max-width:860px){.avisoc{top:56px;max-width:calc(100% - 24px)}}
+
+.diag{margin:8px 0;font-size:12.5px} .diag summary{cursor:pointer;color:var(--mut);font-weight:600} .diag pre{white-space:pre-wrap;word-break:break-word;background:var(--card,#f6f8fc);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:11.5px;line-height:1.4;margin:6px 0}

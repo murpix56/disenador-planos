@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229b';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229b';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229b';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229c';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229c';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229c';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -289,7 +289,7 @@ function vistaPlano() {
     ${S.p.base === 'gris' ? `<div class="card grp">${cl('g', 'fondo', 'Color del fondo', g.fondo)}${cl('g', 'calle', 'Color de las calles', g.calle)}${rg('g', 'ancho', 'Grosor de las calles', 0.5, 2, 0.05, g.ancho)}<button class="btn" data-act="gris-def">Restablecer colores</button></div>` : `${S.p.base === 'tierra' ? `<div class="card grp">${rg('ti', 'ancho', 'Grosor de las calles', 0.5, 2, 0.05, S.p.tierra.ancho)}${ck('ti', 'verdes', 'Mostrar zonas verdes', S.p.tierra.verdes !== false)}<button class="btn" data-act="tierra-def">Restablecer ajustes</button></div>` : ''}<p class="mut small">${S.p.base === 'tierra' ? 'Colores fijos (fondo crema, manzanas en arena, calles blancas y zonas verdes de OpenStreetMap: parques, jardines y césped). También sale en la imagen descargada.' : 'La descarga de imagen solo está disponible con los fondos «Gris y blanco» y «Beige». Con calles o satélite, usa la captura de pantalla.'}</p>`}
     <h3>Proporción al hacer zoom</h3><div class="card">${ck('es', 'on', 'Mantener la proporción al acercar o alejar', S.p.escala.on)}
       ${S.p.escala.on ? `${rg('es', 'gamma', 'Ajuste', 0, 1, 0.05, S.p.escala.gamma)}<p class="mut small">Referencia: zoom ${S.p.escala.zref == null ? '—' : (+S.p.escala.zref).toFixed(1)}. Líneas, flechas, nombres, señales y cuadros crecen o se encogen con el zoom como si fueran parte del mapa. Los deslizadores de tamaño se refieren al zoom de referencia. Cuando te guste cómo queda a este zoom, pulsa el botón y ese pasa a ser el de referencia, sin cambiar lo que ves.</p><button class="btn" data-act="esc-ref">Usar el zoom actual como referencia</button>` : '<p class="mut small">Desactivado: los tamaños no cambian con el zoom.</p>'}</div>
-    <h3>Callejero de ${esc(CFG.nombre)}</h3><p class="mut small">${esc(S.netTxt)}</p><button class="btn" data-act="red-calles">Descargar de nuevo</button><p class="mut small">Versión de la aplicación: ${esc(VERSION)}</p>
+    <h3>Callejero de ${esc(CFG.nombre)}</h3><p class="mut small">${esc(S.netTxt)}</p><button class="btn" data-act="red-calles">Descargar de nuevo</button><p class="mut small">Versión de la aplicación: ${esc(VERSION)}</p><details class="diag"><summary>Diagnóstico de las calles</summary><pre id="diagTxt">${esc(diagnostico())}</pre><button class="btn" data-act="diag">Actualizar diagnóstico</button></details>
     <h3>Otra localidad</h3><div class="selmuestra"><input id="zonaTxt" class="txt" placeholder="Ej.: Jarandilla de la Vera" autocomplete="off"><button class="btn" data-act="zona-buscar">Descargar</button></div>
     ${CFG.id !== DON_BENITO.id ? '<button class="btn" data-act="zona-db">Volver a Don Benito</button>' : ''}
     <p class="mut small">Descarga las calles de esa localidad (unos 5 km alrededor de su centro) y centra el mapa. Hace falta conexión a Internet.</p>
@@ -454,6 +454,7 @@ const alClic = ev => {
     case 'esc-ref': fijarReferencia(); break;
     case 'zona-buscar': { const txt = (document.getElementById('zonaTxt') || {}).value; if (txt && txt.trim()) cambiarZona(txt.trim()); else aviso('Escribe el nombre de la localidad'); break; }
     case 'zona-db': irAZona(DON_BENITO); break;
+    case 'diag': { const e = $('#diagTxt'); if (e) e.textContent = diagnostico(); break; }
     case 'red-calles': loadNet(true, estadoCalles).then(() => { render(); redibujar(); }); if (S.p.base === 'tierra') loadVerdes(true).then(() => redibujar()); break;
     case 'nuevo': S.dib = nuevoBorrador(); S.sel = { trazo: S.sel.trazo, label: null }; render(); redibujar(); if (!net.ready) aviso('El callejero no está cargado: trazado libre'); break;
     case 'rehacer': if (t) { S.dib = nuevoBorrador(); S.dib.rehacer = t.id; render(); redibujar(); } break;
@@ -542,6 +543,18 @@ const ICONOS = { chev: 'M15 6l-6 6 6 6', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 1
   sol: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', senal: 'M12 4l9 16H3zM12 10v4M12 17v.4', nota: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5', encuadre: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', marco: 'M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14' };
 function pintarIconos() { document.querySelectorAll('i[data-ic]').forEach(e => { e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONOS[e.dataset.ic] || '') + '"/></svg>'; }); }
 /* Aviso sobre el mapa solo cuando faltan las calles (sin ellas los fondos gris y beige quedan vacíos): descargando o error con botón de reintento */
+function diagnostico() {
+  try {
+    const sz = map.getSize(), c = map.getCenter(), z = map.getZoom(), m = merc(c.lat, c.lng), S0 = 256 * Math.pow(2, z), mpp = 40075016.686 * Math.cos(c.lat * Math.PI / 180) / S0;
+    const vx0 = m[0] - sz.x / 2 / S0, vx1 = m[0] + sz.x / 2 / S0, vy0 = m[1] - sz.y / 2 / S0, vy1 = m[1] + sz.y / 2 / S0;
+    let vis = 0, x0 = 9, y0 = 9, x1 = -9, y1 = -9; for (const l of net.rl) { const b = l.b; if (b[0] < x0) x0 = b[0]; if (b[2] > x1) x1 = b[2]; if (b[1] < y0) y0 = b[1]; if (b[3] > y1) y1 = b[3]; if (!(b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1)) vis++; }
+    const inv = (x, y) => [(+(Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI).toFixed(4)), +(x * 360 - 180).toFixed(4)];
+    const g = S.p.gris || {};
+    return ['versión ' + VERSION, 'base ' + S.p.base + ' · fondo ' + g.fondo + ' · calle ' + g.calle + ' · grosor ' + g.ancho, 'zona ' + CFG.id + ' · listo ' + net.ready + ' · vías ' + net.nways + ' · trazos de dibujo ' + net.rl.length,
+      'vías dentro de la pantalla ' + vis, 'calles cargadas entre ' + (net.rl.length ? inv(x0, y1) + ' y ' + inv(x1, y0) : '—'), 'centro del mapa ' + c.lat.toFixed(4) + ', ' + c.lng.toFixed(4) + ' · zoom ' + z + ' · ' + mpp.toFixed(2) + ' m/px',
+      'lienzo ' + lienzo.width + '×' + lienzo.height + ' · pantalla ' + sz.x + '×' + sz.y + ' · dpr ' + (window.devicePixelRatio || 1), 'error de dibujo: ' + (S.errDibujo || 'ninguno'), navigator.userAgent].join('\n');
+  } catch (e) { return 'no se pudo calcular: ' + e.message; }
+}
 const VERSION = ((document.querySelector('link[href*="style.css"]') || {}).href || '').split('v=')[1] || '?';
 function actualizarEstado() {
   const b = $('#avisoCalles'); if (!b) return; const sin = !net.ready && /^Sin /.test(S.netTxt);
