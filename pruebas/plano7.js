@@ -22,6 +22,11 @@ const dimPNG = f => { const b = fs.readFileSync(f); return { w: b.readUInt32BE(1
   const set0 = async () => { await page.evaluate(([a, c]) => window.__plano.map.setView([a, c], 16.6), g(2, 2)); await page.waitForTimeout(300); };
   await set0();
 
+  await sec('0. Versiones y calles dibujadas (lo que falló el 1-dic: dos copias de net.js)');
+  { const fs = require('fs'), vers = new Set(); for (const f of ['index.html', 'style.css', 'boot.js', 'js/app.js', 'js/render.js', 'js/net.js', 'js/util.js']) { const t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''; for (const m of t.matchAll(/\?v=(\d{8}[a-z]*)/g)) vers.add(m[1]); }
+    ok('todos los ?v= llevan el mismo número', vers.size === 1); if (vers.size !== 1) console.log('   versiones distintas:', [...vers]); }
+  { const px = await page.evaluate(() => { const c = document.querySelector('canvas.capa'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 255 && d[i + 2] === 255) n++; return n; });
+    ok('el fondo gris dibuja las calles (píxeles blancos > 0)', px > 500); console.log('   píxeles de calle:', px); }
   await sec('A. Todas las señales y objetos se dibujan (40 tipos, 3 tamaños y giro)');
   const r1 = await page.evaluate(async () => { const m = await import('/js/render.js?v=' + document.querySelector('link[href*="style.css"]').href.split('v=')[1]); const out = { n: 0, vacios: [], fallos: [] }; for (const t of Object.keys(m.SENALES)) for (const s of [20, 64, 120]) { try { const c = document.createElement('canvas'); c.width = c.height = 260; const x = c.getContext('2d'); m.dibujarSenal(x, t, 130, 130, s, 1, s === 64 ? 45 : 0); const d = x.getImageData(0, 0, 260, 260).data; let a = 0; for (let i = 3; i < d.length; i += 4) a += d[i]; out.n++; if (!a) out.vacios.push(t + '@' + s); } catch (e) { out.fallos.push(t + ': ' + e.message); } } return { ...out, tipos: Object.keys(m.SENALES).length }; });
   ok('todos los tipos se dibujan sin errores', !r1.fallos.length, r1.fallos.join('; ')); ok('ningún tipo sale vacío', !r1.vacios.length, r1.vacios.join(', ')); console.log('  ', r1.tipos, 'tipos,', r1.n, 'dibujos');

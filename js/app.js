@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229c';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229c';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229c';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229d';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229d';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229d';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -543,6 +543,21 @@ const ICONOS = { chev: 'M15 6l-6 6 6 6', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 1
   sol: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', senal: 'M12 4l9 16H3zM12 10v4M12 17v.4', nota: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5', encuadre: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', marco: 'M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14' };
 function pintarIconos() { document.querySelectorAll('i[data-ic]').forEach(e => { e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONOS[e.dataset.ic] || '') + '"/></svg>'; }); }
 /* Aviso sobre el mapa solo cuando faltan las calles (sin ellas los fondos gris y beige quedan vacíos): descargando o error con botón de reintento */
+/* Mide qué hay realmente dibujado en el lienzo (para distinguir «no se dibuja» de «se dibuja y no se ve») y comprueba que el navegador pinta una línea sencilla */
+function pruebaLienzo() {
+  const r = [];
+  try {
+    const t = document.createElement('canvas'); t.width = t.height = 20; const tc = t.getContext('2d'); tc.fillStyle = '#fff'; tc.fillRect(0, 0, 20, 20); tc.strokeStyle = '#f00'; tc.lineWidth = 4; tc.beginPath(); tc.moveTo(0, 10); tc.lineTo(20, 10); tc.stroke();
+    const q = tc.getImageData(10, 10, 1, 1).data; r.push('prueba de línea: ' + (q[0] === 255 && q[1] < 60 ? 'ok' : 'FALLA ' + q.join(',')));
+  } catch (e) { r.push('prueba de línea: error ' + e.message); }
+  try {
+    const d = lienzo.getContext('2d').getImageData(0, 0, lienzo.width, lienzo.height).data, f = (d[0] << 16) | (d[1] << 8) | d[2]; let otros = 0, blancos = 0;
+    for (let i = 0; i < d.length; i += 16) { const c = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; if (c !== f) { otros++; if (c === 0xffffff) blancos++; } }
+    r.push('color del fondo del lienzo rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ') alfa ' + d[3] + ' · píxeles distintos del fondo ' + otros + ' (blancos ' + blancos + ')');
+  } catch (e) { r.push('lectura del lienzo: error ' + e.message); }
+  try { const cs = getComputedStyle(lienzo), b = lienzo.getBoundingClientRect(); r.push('lienzo en pantalla: ' + Math.round(b.left) + ',' + Math.round(b.top) + ' ' + Math.round(b.width) + '×' + Math.round(b.height) + ' · z ' + cs.zIndex + ' · opacidad ' + cs.opacity + ' · visibilidad ' + cs.visibility); } catch (e) { r.push('estilo del lienzo: error'); }
+  return r.join('\n');
+}
 function diagnostico() {
   try {
     const sz = map.getSize(), c = map.getCenter(), z = map.getZoom(), m = merc(c.lat, c.lng), S0 = 256 * Math.pow(2, z), mpp = 40075016.686 * Math.cos(c.lat * Math.PI / 180) / S0;
@@ -552,7 +567,7 @@ function diagnostico() {
     const g = S.p.gris || {};
     return ['versión ' + VERSION, 'base ' + S.p.base + ' · fondo ' + g.fondo + ' · calle ' + g.calle + ' · grosor ' + g.ancho, 'zona ' + CFG.id + ' · listo ' + net.ready + ' · vías ' + net.nways + ' · trazos de dibujo ' + net.rl.length,
       'vías dentro de la pantalla ' + vis, 'calles cargadas entre ' + (net.rl.length ? inv(x0, y1) + ' y ' + inv(x1, y0) : '—'), 'centro del mapa ' + c.lat.toFixed(4) + ', ' + c.lng.toFixed(4) + ' · zoom ' + z + ' · ' + mpp.toFixed(2) + ' m/px',
-      'lienzo ' + lienzo.width + '×' + lienzo.height + ' · pantalla ' + sz.x + '×' + sz.y + ' · dpr ' + (window.devicePixelRatio || 1), 'error de dibujo: ' + (S.errDibujo || 'ninguno'), navigator.userAgent].join('\n');
+      'lienzo ' + lienzo.width + '×' + lienzo.height + ' · pantalla ' + sz.x + '×' + sz.y + ' · dpr ' + (window.devicePixelRatio || 1), 'error de dibujo: ' + (S.errDibujo || 'ninguno'), pruebaLienzo(), navigator.userAgent].join('\n');
   } catch (e) { return 'no se pudo calcular: ' + e.message; }
 }
 const VERSION = ((document.querySelector('link[href*="style.css"]') || {}).href || '').split('v=')[1] || '?';
