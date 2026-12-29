@@ -74,6 +74,11 @@ const dimPNG = f => { const b = fs.readFileSync(f); return { w: b.readUInt32BE(1
   await rango('[data-o=ln][data-k=tam]', 18); await color('[data-o=ln][data-k=color]', '#aa0000'); s = await S(); ok('estilo general: tamaño y color de todos los nombres de golpe', s.trazos.every(t => t.etiquetas.every(x => x.tam === 18 && x.color === '#aa0000')));
   await page.uncheck('[data-o=ln][data-k=caja]'); await page.check('[data-o=ln][data-k=caja]'); s = await S(); ok('estilo general: caja en todos los nombres', s.trazos.every(t => t.etiquetas.every(x => x.caja)));
   await page.click('.fila .ico[data-act=sell] >> nth=0'); ok('con un nombre seleccionado solo se ven sus propiedades', (await page.locator('[data-o=lab][data-k=tam]').count()) === 1 && (await page.locator('[data-o=ln][data-k=tam]').count()) === 0); await rango('[data-o=lab][data-k=giro]', 180); s = await S(); ok('giro de un nombre hasta 180°', s.trazos[0].etiquetas[0].giro === 180);
+  { /* girar un nombre arrastrando el tirador del mapa */
+    const hh = await page.evaluate(() => { const P = window.__plano, h = P.hits().labels.find(q => q.id === P.S.sel.label), r = P.map.getContainer().getBoundingClientRect(); return h && h.hx != null ? { hx: r.left + h.hx, hy: r.top + h.hy, cx: r.left + h.cx, cy: r.top + h.cy } : null; });
+    ok('nombre seleccionado: aparece el tirador de giro', !!hh);
+    if (hh) { await page.mouse.move(hh.hx, hh.hy); await page.mouse.down(); await page.mouse.move(hh.cx + 80, hh.cy, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(200); s = await S(); ok('girar arrastrando el tirador (imán a 90°)', s.trazos[0].etiquetas[0].giro === 90, 'giro=' + s.trazos[0].etiquetas[0].giro); }
+  }
   await page.click('[data-act=sel-nada-et]'); await page.click('[data-act=cartel-todos]'); s = await S(); ok('estilo cartel', s.trazos[0].etiquetas.every(x => !x.caja && x.color === '#1d5fb5'));
   await page.click('[data-act=caja-todos]'); s = await S(); ok('estilo caja', s.trazos[0].etiquetas.every(x => x.caja && x.fondo === '#ffffff'));
   await page.fill('.fila textarea.etx >> nth=0', 'Texto largo de prueba para la caja'); await page.waitForTimeout(100); await page.click('.fila .ico[data-act=sell] >> nth=0'); await page.click('[data-act=quitar-et]'); s = await S(); ok('quitar nombre', s.trazos[0].etiquetas.length === ne);

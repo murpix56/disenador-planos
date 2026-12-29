@@ -1,5 +1,5 @@
 /* Motor de dibujo: el MISMO código pinta la pantalla y la imagen que se descarga. */
-import { net, merc, manzanas } from './net.js?v=20261229g';
+import { net, merc, manzanas } from './net.js?v=20261229h';
 
 export const FUENTE = '"Montserrat","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 export const ESTILO_CARTEL = { color: '#1d5fb5', halo: '#ffffff', negrita: true, mayus: true, tam: 14 };
@@ -155,9 +155,22 @@ function etiqueta(ctx, v, t, l, ui, hits, cache) {
     if (!l.caja) { ctx.shadowColor = 'rgba(0,0,0,.30)'; ctx.shadowBlur = 3 * k; ctx.shadowOffsetY = 1 * k; ctx.lineWidth = size * 0.3; ctx.strokeStyle = l.halo; ctx.strokeText(s, 0, yy); }
     ctx.shadowColor = 'transparent'; ctx.fillStyle = l.color; ctx.fillText(s, 0, yy);
   });
-  if (ui.ui && ui.sel && ui.sel.label === l.id) { ctx.strokeStyle = '#1d5fb5'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.strokeRect(-bw / 2 - 6, -bh / 2 - 3, bw + 12, bh + 6); }
+  const sel = !!(ui.ui && ui.sel && ui.sel.label === l.id), dh = bh / 2 + 3 + 28;   /* dh: distancia del tirador de giro al centro (en píxeles de pantalla) */
+  if (sel) {
+    ctx.strokeStyle = '#1d5fb5'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.strokeRect(-bw / 2 - 6, -bh / 2 - 3, bw + 12, bh + 6); ctx.setLineDash([]);
+    /* tirador para girar el nombre arrastrando */
+    ctx.beginPath(); ctx.moveTo(0, -bh / 2 - 3); ctx.lineTo(0, -dh + 10); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -dh, 11, 0, 7); ctx.fillStyle = '#1d5fb5'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    { const r0 = 5.5, a1 = Math.PI * 1.4, ex = r0 * Math.cos(a1), ey = -dh + r0 * Math.sin(a1), tx = -Math.sin(a1), ty = Math.cos(a1), nx = Math.cos(a1), ny = Math.sin(a1);
+      ctx.beginPath(); ctx.arc(0, -dh, r0, -Math.PI * 0.2, a1); ctx.lineWidth = 1.9; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ex + tx * 5.5, ey + ty * 5.5); ctx.lineTo(ex + nx * 3.4, ey + ny * 3.4); ctx.lineTo(ex - nx * 3.4, ey - ny * 3.4); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); }
+  }
   ctx.restore();
-  hits.labels.push({ id: l.id, tid: t.id, cx: x, cy: y, w: bw + 12, h: bh + 6, ang });
+  if (sel && ui.giroEt === l.id) {   /* mientras se gira, los grados al lado del tirador */
+    const hx0 = x + dh * Math.sin(ang), hy0 = y - dh * Math.cos(ang), txt = Math.round(l.giro || 0) + '°';
+    ctx.save(); ctx.font = `700 12px ${FUENTE}`; const tw = ctx.measureText(txt).width + 12; rr(ctx, hx0 + 16, hy0 - 11, tw, 22, 8); ctx.fillStyle = '#0a1a33'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, hx0 + 16 + tw / 2, hy0); ctx.restore();
+  }
+  hits.labels.push({ id: l.id, tid: t.id, cx: x, cy: y, w: bw + 12, h: bh + 6, ang, base: angAuto(cache.get(t.id) || [], x, y), hx: sel ? x + dh * Math.sin(ang) : null, hy: sel ? y - dh * Math.cos(ang) : null });
 }
 
 /* ───────── Borrador del trazo que se está dibujando ───────── */
@@ -522,6 +535,7 @@ export function imagen(p, cx, cy, zoom, anchoPantalla, outW, outH) {
 
 /* Elemento bajo el puntero: cuadro de texto, señal o nombre (en ese orden, de arriba abajo) */
 export function elementoEn(hits, x, y, sel = {}) {
+  if (sel.label) { const l = hits.labels.find(q => q.id === sel.label); if (l && l.hx != null && Math.hypot(x - l.hx, y - l.hy) < 17) return { k: 'giro', id: l.id, tid: l.tid }; }
   if (sel.nota) { const n = hits.notas.find(q => q.id === sel.nota); if (n && n.ax != null && Math.hypot(x - n.ax, y - n.ay) < (n.ar || 12)) return { k: 'ancla', id: n.id }; }
   for (let i = hits.notas.length - 1; i >= 0; i--) { const n = hits.notas[i]; if (Math.abs(x - n.cx) <= n.w / 2 + 4 && Math.abs(y - n.cy) <= n.h / 2 + 4) return { k: 'nota', id: n.id }; }
   for (let i = hits.marcas.length - 1; i >= 0; i--) { const m = hits.marcas[i]; if (Math.hypot(x - m.cx, y - m.cy) <= m.r) return { k: 'marca', id: m.id }; }

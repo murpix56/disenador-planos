@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229g';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229g';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229g';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229h';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229h';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229h';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -108,7 +108,7 @@ function pintar() {
   const ctx = lienzo.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = map.getCenter(), m = merc(c.lat, c.lng);
   const fr = S.tab === 'exportar' && S.marco.on && !S.dib && S.marco.px.w ? S.marco.px : null, area = fr ? { x: (sz.x - fr.w) / 2, y: (sz.y - fr.h) / 2, w: fr.w, h: fr.h } : null;
-  try { hits = dibujar(ctx, crearVista(m[0], m[1], 256 * Math.pow(2, map.getZoom()), sz.x, sz.y, 1), S.p, { ui: true, sel: S.sel, borrador: S.dib ? borradorUI() : null, area }); S.errDibujo = ''; }
+  try { hits = dibujar(ctx, crearVista(m[0], m[1], 256 * Math.pow(2, map.getZoom()), sz.x, sz.y, 1), S.p, { ui: true, sel: S.sel, giroEt: S.drag && S.drag.k === 'giro' ? S.drag.id : null, borrador: S.dib ? borradorUI() : null, area }); S.errDibujo = ''; }
   catch (err) { console.error(err); S.errDibujo = String((err && err.message) || err); }
   actualizarEstado(); actualizarMarco();
 }
@@ -215,11 +215,17 @@ const objetoArrastrado = d => (d.k === 'label' ? buscarEt(d.id) : d.k === 'marca
 cont.addEventListener('pointerdown', ev => {
   if (S.dib || S.colocar || ev.button > 0 || ev.target.closest('.leaflet-control')) return;
   const r = cont.getBoundingClientRect(), el = elementoEn(hits, ev.clientX - r.left, ev.clientY - r.top, S.sel); if (!el) return;
-  map.dragging.disable(); S.drag = { ...el, moved: false }; if (el.k !== 'ancla') fijarSel(el);
+  map.dragging.disable(); S.drag = { ...el, moved: false }; if (el.k !== 'ancla' && el.k !== 'giro') fijarSel(el);
   try { cont.setPointerCapture(ev.pointerId); } catch { /* sin captura */ } ev.preventDefault();
 }, true);
 cont.addEventListener('pointermove', ev => {
   if (!S.drag) return; const r = cont.getBoundingClientRect(), ll = map.containerPointToLatLng([ev.clientX - r.left, ev.clientY - r.top]);
+  if (S.drag.k === 'giro') {   /* girar un nombre arrastrando su tirador: el ángulo sigue al puntero, con imanes en 0°, 45°, 90°… */
+    const l = buscarEt(S.drag.id), h = hits.labels.find(q => q.id === S.drag.id); if (!l || !h) return;
+    const ang = Math.atan2(ev.clientY - r.top - h.cy, ev.clientX - r.left - h.cx) + Math.PI / 2;
+    let g = (ang - h.base) * 180 / Math.PI; g = ((g + 180) % 360 + 360) % 360 - 180; const im = Math.round(g / 45) * 45; g = Math.abs(g - im) < 4 ? im : Math.round(g); l.giro = g === -180 ? 180 : g;
+    S.drag.moved = true; redibujar(); return;
+  }
   if (S.drag.k === 'ancla') { const n = S.p.notas.find(x => x.id === S.drag.id); if (!n) return; n.ancla = { lat: ll.lat, lon: ll.lng }; }
   else { const o = objetoArrastrado(S.drag); if (!o) return; o.lat = ll.lat; o.lon = ll.lng; }
   S.drag.moved = true; redibujar();
