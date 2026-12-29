@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229f';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229f';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229f';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229g';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229g';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229g';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -332,7 +332,7 @@ function vistaNombres() {
   const l = S.sel.label && buscarEt(S.sel.label);
   /* Dos modos: con un nombre seleccionado se editan solo sus propiedades; sin selección, las de todos los nombres a la vez */
   const solo = l ? `<h3>Nombre seleccionado</h3><div class="card">
-      <b class="nsel">${esc(l.texto)}</b>
+      <label class="txtl"><span>Texto (pulsa Intro para poner una palabra debajo de otra)</span><textarea class="txt etx" rows="2" data-o="lab" data-id="${l.id}" data-k="texto" data-ty="s">${esc(l.texto)}</textarea></label>
       ${rg('lab', 'tam', 'Tamaño', 4, 60, 1, l.tam, l.id)}${cl('lab', 'color', 'Color del texto', l.color, l.id)}${l.caja ? '' : cl('lab', 'halo', 'Contorno del texto', l.halo, l.id)}
       ${rg('lab', 'giro', 'Giro (°)', -180, 180, 1, l.giro, l.id)}
       <div class="btns"><button class="btn" data-act="giro-et" data-g="-90">⟲ 90°</button><button class="btn" data-act="giro-et" data-g="90">⟳ 90°</button><button class="btn" data-act="giro-et" data-g="180">180°</button><button class="btn" data-act="giro-et" data-g="0">Recto</button></div>
@@ -352,7 +352,7 @@ function vistaNombres() {
     <h3>${t ? 'Nombres de «' + esc(t.nombre) + '»' : 'Nombres de un trazo'}</h3>
     ${t ? `<div class="btns"><button class="btn" data-act="colocar">＋ Añadir nombre</button></div>` : '<p class="mut small">Selecciona un trazo (en «Trazos» o pulsándolo en el mapa) para ver sus nombres uno a uno.</p>'}
     ${S.colocar ? '<div class="hint">Pulsa en el mapa donde quieras el nombre.</div>' : ''}
-    ${t && t.etiquetas.length ? `<div class="lista">${t.etiquetas.map(x => `<div class="fila${x.id === S.sel.label ? ' on' : ''}"><label class="vis"><input type="checkbox" ${x.visible !== false ? 'checked' : ''} data-o="lab" data-id="${x.id}" data-k="visible" data-ty="b" title="Mostrar u ocultar"></label><input class="txt" value="${esc(x.texto)}" data-o="lab" data-id="${x.id}" data-k="texto" data-ty="s" data-foco="${x.id}"><button class="ico" data-act="sell" data-id="${x.id}" title="Editar solo este nombre">✎</button></div>`).join('')}</div>` : (t ? '<p class="vacio">Este trazo no tiene nombres. Añade uno o vuelve a dibujarlo siguiendo calles.</p>' : '')}
+    ${t && t.etiquetas.length ? `<div class="lista">${t.etiquetas.map(x => `<div class="fila${x.id === S.sel.label ? ' on' : ''}"><label class="vis"><input type="checkbox" ${x.visible !== false ? 'checked' : ''} data-o="lab" data-id="${x.id}" data-k="visible" data-ty="b" title="Mostrar u ocultar"></label><textarea class="txt etx" rows="1" data-o="lab" data-id="${x.id}" data-k="texto" data-ty="s" data-foco="${x.id}" title="Intro = otra línea">${esc(x.texto)}</textarea><button class="ico" data-act="sell" data-id="${x.id}" title="Editar solo este nombre">✎</button></div>`).join('')}</div>` : (t ? '<p class="vacio">Este trazo no tiene nombres. Añade uno o vuelve a dibujarlo siguiendo calles.</p>' : '')}
     <label class="ck sep"><input type="checkbox" id="abrev" ${S.abreviar ? 'checked' : ''}><span>Abreviar al crear (C/, Avda., Pza., Pº, Trv., Cno.)</span></label>
     <p class="mut small">Arrastra un nombre en el mapa para moverlo. El giro se suma a la dirección de la calle.</p>`;
 }
@@ -423,10 +423,12 @@ function vistaPlanos() {
 }
 const ICONOS_TAB = { planos: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>', plano: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>', trazos: '<path d="M4 19c5 0 3-7 8-7s3-7 8-7"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="5" r="1.5"/>', nombres: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', senales: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.4"/>', exportar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>' };
 const TABS = [['plano', 'Plano', ''], ['trazos', 'Trazos', ' (T)'], ['nombres', 'Nombres', ' (N)'], ['senales', 'Señales', ' (S)'], ['planos', 'Planos', ''], ['exportar', 'Exportar', ' (E)']];
+const autoalto = e => { e.style.height = 'auto'; e.style.height = Math.min(e.scrollHeight + 2, 160) + 'px'; };
 function render() {
   $('#tabs').innerHTML = TABS.map(([k, l, at]) => `${k === 'planos' ? '<span class="tsep"></span>' : ''}<button data-act="${k === 'planos' ? 'ir-planos' : k === 'exportar' ? 'ir-exportar' : 'tab'}" data-t="${k}" title="${k === 'planos' ? 'Mis planos' : l + at}" class="${S.tab === k && !S.dib ? 'on' : ''}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS_TAB[k]}</svg><span>${l}</span></button>`).join('');
   $('#tabs').classList.toggle('bloq', !!S.dib);
   panel.innerHTML = S.dib ? vistaDibujo() : ({ plano: vistaPlano, trazos: vistaTrazos, nombres: vistaNombres, senales: vistaSenales, planos: vistaPlanos, exportar: vistaExportar })[S.tab]();
+  panel.querySelectorAll('textarea.etx').forEach(autoalto);
   const vista = S.dib ? 'dibujo' : S.tab; if (vista !== S._vista) { panel.scrollTop = 0; S._vista = vista; }
   $('#nombre').value = S.p.nombre; actualizarMarco(); actualizarEstado();
   const nt = S.p.trazos.length, nn = S.p.trazos.reduce((n, t) => n + t.etiquetas.length, 0), no = S.p.marcas.length + S.p.notas.length; $('#resumen').textContent = nt + ' trazo' + (nt === 1 ? '' : 's') + ' · ' + nn + ' nombre' + (nn === 1 ? '' : 's') + ' · ' + no + ' objeto' + (no === 1 ? '' : 's');
@@ -448,6 +450,7 @@ panel.addEventListener('input', ev => {
   const obj = ruta(e.dataset.o, e.dataset.id); if (!obj) return;
   const v = e.type === 'checkbox' ? e.checked : (e.dataset.ty === 'n' ? +e.value : e.value);
   fijar(obj, e.dataset.k, v);
+  if (e.classList && e.classList.contains('etx')) { autoalto(e); panel.querySelectorAll(`textarea.etx[data-id="${e.dataset.id}"]`).forEach(o => { if (o !== e) { o.value = v; autoalto(o); } }); }
   if (e.type === 'range') { const o = e.parentElement.querySelector('output'); if (o) o.textContent = v; }
   if (e.dataset.o === 'ti') { const mb = document.getElementById('muestraBase'); if (mb) mb.setAttribute('style', estiloMuestra()); }
   if (e.dataset.o === 'g') { cont.style.background = S.p.base === 'gris' ? S.p.gris.fondo : ''; const mb = document.getElementById('muestraBase'); if (mb) mb.setAttribute('style', estiloMuestra()); }

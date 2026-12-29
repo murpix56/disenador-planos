@@ -1,5 +1,5 @@
 /* Motor de dibujo: el MISMO código pinta la pantalla y la imagen que se descarga. */
-import { net, merc, manzanas } from './net.js?v=20261229f';
+import { net, merc, manzanas } from './net.js?v=20261229g';
 
 export const FUENTE = '"Montserrat","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 export const ESTILO_CARTEL = { color: '#1d5fb5', halo: '#ffffff', negrita: true, mayus: true, tam: 14 };
@@ -83,9 +83,11 @@ function flecha(ctx, x, y, ang, s, doble = false) {
 }
 /* Zonas sin flechas (ancladas al mapa, en metros) convertidas a píxeles de esta vista */
 const zonasPx = (v, f) => (f.sin || []).map(z => { const m = merc(z.lat, z.lon), q = v.px(m[0], m[1]); return { x: q[0], y: q[1], r: z.r / v.mpp }; });
+/* Líneas de un nombre de calle (Intro = otra línea; se ignoran las vacías del principio y del final) */
+const lineasNombre = l => (l.mayus ? String(l.texto).toUpperCase() : String(l.texto)).replace(/^\n+|\n+$/g, '').split('\n');
 /* Rectángulo real que ocupa un nombre de calle (girado como se dibuja), para que las flechas solo se aparten si de verdad lo tocan */
 function cajaNombre(ctx, v, l, segs) {
-  const k = v.k, m = merc(l.lat, l.lon), [x, y] = v.px(m[0], m[1]), size = l.tam * k, lineas = (l.mayus ? String(l.texto).toUpperCase() : String(l.texto)).split('\n');
+  const k = v.k, m = merc(l.lat, l.lon), [x, y] = v.px(m[0], m[1]), size = l.tam * k, lineas = lineasNombre(l);
   ctx.save(); ctx.font = `${l.negrita ? 800 : 500} ${size}px ${FUENTE}`; let ancho = 0; lineas.forEach(q => { ancho = Math.max(ancho, ctx.measureText(q).width); }); ctx.restore();
   const hw = ancho / 2 + (l.caja ? size * 0.55 : size * 0.15), hh = size * 1.12 * lineas.length / 2 + (l.caja ? size * 0.32 : size * 0.1);
   return { x, y, ang: angAuto(segs, x, y) + (l.giro || 0) * Math.PI / 180, hw, hh };
@@ -140,7 +142,7 @@ function angAuto(segs, x, y) {
 }
 function etiqueta(ctx, v, t, l, ui, hits, cache) {
   const k = v.k, m = merc(l.lat, l.lon), [x, y] = v.px(m[0], m[1]), size = l.tam * k;
-  const lineas = (l.mayus ? String(l.texto).toUpperCase() : String(l.texto)).split('\n'), paso = size * 1.12, ang = angAuto(cache.get(t.id) || [], x, y) + (l.giro || 0) * Math.PI / 180;
+  const lineas = lineasNombre(l), paso = size * 1.12, ang = angAuto(cache.get(t.id) || [], x, y) + (l.giro || 0) * Math.PI / 180;
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.font = `${l.negrita ? 800 : 500} ${size}px ${FUENTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.setLineDash([]);
   let ancho = 0; lineas.forEach(s => { ancho = Math.max(ancho, ctx.measureText(s).width); });
   const h = paso * lineas.length, px = l.caja ? size * 0.55 : 0, py = l.caja ? size * 0.32 : 0, bw = ancho + 2 * px, bh = h + 2 * py;
