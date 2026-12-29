@@ -1,5 +1,5 @@
 /* Motor de dibujo: el MISMO código pinta la pantalla y la imagen que se descarga. */
-import { net, merc, manzanas } from './net.js?v=20261229d';
+import { net, merc, manzanas } from './net.js?v=20261229e';
 
 export const FUENTE = '"Montserrat","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 export const ESTILO_CARTEL = { color: '#1d5fb5', halo: '#ffffff', negrita: true, mayus: true, tam: 14 };
@@ -329,7 +329,7 @@ function dibujarFlecha(ctx, tipo, s, k, col) {
   ctx.lineWidth = ctx.lineWidth / u; sombra(ctx, k); ctx.fill(); sinSombra(ctx); ctx.stroke(); ctx.fill(); ctx.restore();
 }
 /* Dibuja una señal centrada en (x, y); s = tamaño en píxeles; k = escala (para sombras) */
-export function dibujarSenal(ctx, tipo, x, y, s, k = 1, rot = 0, col = null) {
+export function dibujarSenal(ctx, tipo, x, y, s, k = 1, rot = 0, col = null, mm = null) {
   ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot * Math.PI / 180); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; const r = s / 2;
   if (tipo === 'prohibido') {
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); sombra(ctx, k); ctx.fillStyle = '#d92d20'; ctx.fill(); sinSombra(ctx);
@@ -384,8 +384,8 @@ export function dibujarSenal(ctx, tipo, x, y, s, k = 1, rot = 0, col = null) {
   } else if (CORTES[tipo]) {
     dibujarCorte(ctx, tipo, s);
   } else if (tipo === 'salida') {
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); sombra(ctx, k); ctx.fillStyle = '#fff'; ctx.fill(); sinSombra(ctx);
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.74, 0, 7); ctx.fillStyle = '#16a34a'; ctx.fill(); ctx.lineWidth = s * 0.04; ctx.strokeStyle = '#0f7a37'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); sombra(ctx, k); ctx.fillStyle = (mm && mm.caro) || '#fff'; ctx.fill(); sinSombra(ctx);
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.74, 0, 7); ctx.fillStyle = (mm && mm.cpunto) || '#16a34a'; ctx.fill(); ctx.lineWidth = s * 0.04; ctx.strokeStyle = (mm && mm.cborde) || '#0f7a37'; ctx.stroke();
   } else if (tipo === 'meta') {
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); sombra(ctx, k); ctx.fillStyle = '#fff'; ctx.fill(); sinSombra(ctx);
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, 7); ctx.clip(); const c = r * 0.78 * 2 / 4;
@@ -401,7 +401,7 @@ export function colorFlechasPlano(p, selId) {
 }
 function marca(ctx, v, m, ui, hits, colAuto) {
   const k = v.k, mm = merc(m.lat, m.lon), [x, y] = v.px(mm[0], mm[1]), s = m.tam * k;
-  dibujarSenal(ctx, m.tipo, x, y, s, k, m.rot || 0, m.fcolor || colAuto);
+  dibujarSenal(ctx, m.tipo, x, y, s, k, m.rot || 0, m.fcolor || colAuto, m);
   if (m.texto) {
     const size = (m.ttam || 13) * k, lineas = (m.mayus === false ? m.texto : m.texto.toUpperCase()).split('\n');
     ctx.save(); ctx.font = `800 ${size}px ${FUENTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -422,6 +422,9 @@ function nota(ctx, v, n, ui, hits) {
   if (n.ancla) {
     const am = merc(n.ancla.lat, n.ancla.lon); [ax, ay] = v.px(am[0], am[1]);
     ctx.lineCap = 'round'; ctx.strokeStyle = n.borde; ctx.lineWidth = Math.max(2, (n.bw || 3)) * k; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ax, ay); ctx.stroke();
+    /* punto del extremo (lo que se señala): tamaño ajustable; sin tocarlo mide lo mismo que el trazo */
+    const pr = (n.pt != null ? n.pt : Math.max(2, n.bw || 3)) * k / 2;
+    ctx.beginPath(); ctx.arc(ax, ay, pr, 0, 7); ctx.fillStyle = n.borde; ctx.fill(); if (n.pt != null) { ctx.lineWidth = Math.max(1, pr * 0.18); ctx.strokeStyle = n.fondo || '#fff'; ctx.stroke(); }
   }
   rr(ctx, x - w / 2, y - h / 2, w, h, size * 0.6); sombra(ctx, k); ctx.fillStyle = n.fondo; ctx.fill(); sinSombra(ctx);
   ctx.lineWidth = (n.bw || 3) * k; ctx.strokeStyle = n.borde; ctx.stroke();
@@ -429,10 +432,10 @@ function nota(ctx, v, n, ui, hits) {
   lineas.forEach((t, i) => ctx.fillText(t, x, y + (i - (lineas.length - 1) / 2) * size * 1.15));
   if (ui.ui && ui.sel && ui.sel.nota === n.id) {
     ctx.strokeStyle = '#1d5fb5'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.strokeRect(x - w / 2 - 5, y - h / 2 - 5, w + 10, h + 10); ctx.setLineDash([]);
-    if (n.ancla) { ctx.beginPath(); ctx.arc(ax, ay, 8, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); }
+    if (n.ancla) { ctx.beginPath(); ctx.arc(ax, ay, Math.max(8, (n.pt != null ? n.pt : Math.max(2, n.bw || 3)) * k / 2 + 5), 0, 7); ctx.stroke(); }
   }
   ctx.restore();
-  hits.notas.push({ id: n.id, cx: x, cy: y, w, h, ax: n.ancla ? ax : null, ay: n.ancla ? ay : null });
+  hits.notas.push({ id: n.id, cx: x, cy: y, w, h, ax: n.ancla ? ax : null, ay: n.ancla ? ay : null, ar: n.ancla ? Math.max(12, (n.pt != null ? n.pt : Math.max(2, n.bw || 3)) * k / 2 + 6) : 12 });
 }
 
 /* ───────── Leyenda automática ───────── */
@@ -510,7 +513,7 @@ export function imagen(p, cx, cy, zoom, anchoPantalla, outW, outH) {
 
 /* Elemento bajo el puntero: cuadro de texto, señal o nombre (en ese orden, de arriba abajo) */
 export function elementoEn(hits, x, y, sel = {}) {
-  if (sel.nota) { const n = hits.notas.find(q => q.id === sel.nota); if (n && n.ax != null && Math.hypot(x - n.ax, y - n.ay) < 12) return { k: 'ancla', id: n.id }; }
+  if (sel.nota) { const n = hits.notas.find(q => q.id === sel.nota); if (n && n.ax != null && Math.hypot(x - n.ax, y - n.ay) < (n.ar || 12)) return { k: 'ancla', id: n.id }; }
   for (let i = hits.notas.length - 1; i >= 0; i--) { const n = hits.notas[i]; if (Math.abs(x - n.cx) <= n.w / 2 + 4 && Math.abs(y - n.cy) <= n.h / 2 + 4) return { k: 'nota', id: n.id }; }
   for (let i = hits.marcas.length - 1; i >= 0; i--) { const m = hits.marcas[i]; if (Math.hypot(x - m.cx, y - m.cy) <= m.r) return { k: 'marca', id: m.id }; }
   const l = etiquetaEn(hits, x, y); return l ? { k: 'label', id: l.id, tid: l.tid } : null;

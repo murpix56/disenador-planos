@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229d';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229d';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229d';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229e';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229e';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229e';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -324,19 +324,31 @@ function vistaDibujo() {
     <div class="btns"><button class="btn" data-act="undo">↶ Deshacer</button><button class="btn" data-act="newseg" ${d.wps.length >= 2 ? '' : 'disabled'}>Levantar el lápiz</button></div>
     <div class="btns"><button class="btn" data-act="cancelar">Cancelar</button><button class="btn pri" data-act="terminar" ${(d.segs.length || d.wps.length >= 2) ? '' : 'disabled'}>Terminar ›</button></div>`;
 }
+/* Nombres de calle a los que se aplica el estilo general: los de todos los trazos, o solo los del trazo seleccionado */
+const nombresAmbito = () => { const t = selTrazoObj(); return (S.ambNombres === 'trazo' && t ? [t] : S.p.trazos).flatMap(x => x.etiquetas); };
 function vistaNombres() {
-  const t = selTrazoObj(); if (!t) return '<p class="vacio">Selecciona un trazo (en la lista o pulsándolo en el mapa) para editar sus nombres de calle.</p>';
-  const l = S.sel.label && buscarEt(S.sel.label);
-  return `<h3>Nombres de «${esc(t.nombre)}»</h3>
-    <div class="btns"><button class="btn" data-act="colocar">＋ Añadir nombre</button><button class="btn" data-act="cartel-todos" title="Aplica el estilo de cartel (azul, mayúsculas, borde blanco) a todos">Estilo cartel</button><button class="btn" data-act="caja-todos" title="Pone todos los nombres en una caja blanca con texto negro">Estilo caja</button></div>
+  const t = selTrazoObj(), todos = nombresAmbito();
+  if (!S.p.trazos.length) return '<p class="vacio">Aún no hay trazos. Dibuja uno en «Trazos» y sus nombres de calle aparecerán aquí.</p>';
+  const l = S.sel.label && buscarEt(S.sel.label), ref = (l && todos.includes(l) ? l : todos[0]);
+  const general = ref ? `<h3>Estilo de ${S.ambNombres === 'trazo' && t ? 'los nombres de «' + esc(t.nombre) + '»' : 'todos los nombres'}</h3><div class="card">
+      ${S.p.trazos.length > 1 ? `<div class="seg"><button data-act="ambito" data-v="todos" class="${S.ambNombres === 'trazo' ? '' : 'on'}">Todos los trazos</button><button data-act="ambito" data-v="trazo" class="${S.ambNombres === 'trazo' ? 'on' : ''}" ${t ? '' : 'disabled'}>Solo el seleccionado</button></div>` : ''}
+      <div class="btns"><button class="btn" data-act="cartel-todos" title="Azul, mayúsculas, borde blanco">Estilo cartel</button><button class="btn" data-act="caja-todos" title="Caja blanca con texto negro">Estilo caja</button></div>
+      ${rg('ln', 'tam', 'Tamaño', 4, 60, 1, ref.tam)}${cl('ln', 'color', 'Color del texto', ref.color)}${ref.caja ? '' : cl('ln', 'halo', 'Contorno del texto', ref.halo)}
+      <div class="dos">${ck('ln', 'negrita', 'Negrita', ref.negrita)}${ck('ln', 'mayus', 'MAYÚSCULAS', ref.mayus)}</div>
+      ${ck('ln', 'caja', 'Nombre dentro de una caja', ref.caja)}${ref.caja ? `${cl('ln', 'fondo', 'Color de la caja', ref.fondo)}${cl('ln', 'cborde', 'Borde de la caja', ref.cborde)}${rg('ln', 'cbw', 'Grosor del borde de la caja', 0, 6, 0.5, ref.cbw)}` : ''}
+      <p class="mut small">Los cambios se aplican a la vez a ${todos.length} nombre${todos.length === 1 ? '' : 's'}.</p></div>` : '';
+  return `${general}
+    <h3>${t ? 'Nombres de «' + esc(t.nombre) + '»' : 'Nombres de un trazo'}</h3>
+    ${t ? `<div class="btns"><button class="btn" data-act="colocar">＋ Añadir nombre</button></div>` : '<p class="mut small">Selecciona un trazo (en «Trazos» o pulsándolo en el mapa) para ver y editar uno a uno sus nombres.</p>'}
     ${S.colocar ? '<div class="hint">Pulsa en el mapa donde quieras el nombre.</div>' : ''}
-    ${t.etiquetas.length ? `<div class="lista">${t.etiquetas.map(x => `<div class="fila${x.id === S.sel.label ? ' on' : ''}"><label class="vis"><input type="checkbox" ${x.visible !== false ? 'checked' : ''} data-o="lab" data-id="${x.id}" data-k="visible" data-ty="b" title="Mostrar u ocultar"></label><input class="txt" value="${esc(x.texto)}" data-o="lab" data-id="${x.id}" data-k="texto" data-ty="s" data-foco="${x.id}"><button class="ico" data-act="sell" data-id="${x.id}" title="Editar estilo">✎</button></div>`).join('')}</div>` : '<p class="vacio">Este trazo no tiene nombres. Añade uno o vuelve a dibujarlo siguiendo calles.</p>'}
-    ${l ? `<h3>Estilo del nombre</h3><div class="card">
+    ${t && t.etiquetas.length ? `<div class="lista">${t.etiquetas.map(x => `<div class="fila${x.id === S.sel.label ? ' on' : ''}"><label class="vis"><input type="checkbox" ${x.visible !== false ? 'checked' : ''} data-o="lab" data-id="${x.id}" data-k="visible" data-ty="b" title="Mostrar u ocultar"></label><input class="txt" value="${esc(x.texto)}" data-o="lab" data-id="${x.id}" data-k="texto" data-ty="s" data-foco="${x.id}"><button class="ico" data-act="sell" data-id="${x.id}" title="Editar solo este nombre">✎</button></div>`).join('')}</div>` : (t ? '<p class="vacio">Este trazo no tiene nombres. Añade uno o vuelve a dibujarlo siguiendo calles.</p>' : '')}
+    ${l ? `<h3>Solo este nombre</h3><div class="card">
       ${rg('lab', 'tam', 'Tamaño', 4, 60, 1, l.tam, l.id)}${cl('lab', 'color', 'Color del texto', l.color, l.id)}${l.caja ? '' : cl('lab', 'halo', 'Contorno del texto', l.halo, l.id)}
-      ${rg('lab', 'giro', 'Giro (°)', -90, 90, 1, l.giro, l.id)}
+      ${rg('lab', 'giro', 'Giro (°)', -180, 180, 1, l.giro, l.id)}
+      <div class="btns"><button class="btn" data-act="giro-et" data-g="-90">⟲ 90°</button><button class="btn" data-act="giro-et" data-g="90">⟳ 90°</button><button class="btn" data-act="giro-et" data-g="180">180°</button><button class="btn" data-act="giro-et" data-g="0">Recto</button></div>
       <div class="dos">${ck('lab', 'negrita', 'Negrita', l.negrita, l.id)}${ck('lab', 'mayus', 'MAYÚSCULAS', l.mayus, l.id)}</div>
       ${ck('lab', 'caja', 'Nombre dentro de una caja', l.caja, l.id)}${l.caja ? `${cl('lab', 'fondo', 'Color de la caja', l.fondo, l.id)}${cl('lab', 'cborde', 'Borde de la caja', l.cborde, l.id)}${rg('lab', 'cbw', 'Grosor del borde de la caja', 0, 6, 0.5, l.cbw, l.id)}` : ''}</div>
-      <div class="btns"><button class="btn" data-act="estilo-todos">Usar en todos</button><button class="btn dng" data-act="quitar-et" data-id="${l.id}">Quitar</button></div>` : ''}
+      <div class="btns"><button class="btn dng" data-act="quitar-et" data-id="${l.id}">Quitar</button></div>` : ''}
     <label class="ck sep"><input type="checkbox" id="abrev" ${S.abreviar ? 'checked' : ''}><span>Abreviar al crear (C/, Avda., Pza., Pº, Trv., Cno.)</span></label>
     <p class="mut small">Arrastra un nombre en el mapa para moverlo. El giro se suma a la dirección de la calle.</p>`;
 }
@@ -352,8 +364,8 @@ function vistaSenales() {
     <div class="pal">${Object.entries(cat.items).map(([k, l]) => `<button class="pb${col && col.tipo === k ? ' on' : ''}" data-act="poner" data-tipo="${k}"><img src="${icono(k)}" alt="" width="44" height="44"><span>${l}</span></button>`).join('')}</div>
     ${col && col.k === 'marca' ? `<div class="hint">Pulsa en el mapa donde quieras la señal de «${SENALES[col.tipo]}».</div>` : ''}
     <h3>Cuadro de texto</h3><button class="btn" data-act="poner-nota">＋ Añadir cuadro de texto</button>${col && col.k === 'nota' ? '<div class="hint">Pulsa en el mapa donde quieras el cuadro.</div>' : ''}
-    ${m ? `<h3>Señal seleccionada</h3><div class="card">${rg('ma', 'tam', 'Tamaño', 10, 200, 2, m.tam)}${rg('ma', 'rot', 'Giro (°)', -180, 180, 5, m.rot || 0)}${FLECHAS[m.tipo] ? `${cl('ma', 'fcolor', 'Color de la flecha', m.fcolor || colorFlechasPlano(S.p, S.sel.trazo))}<div class="btns"><button class="btn" data-act="fcolor-auto">Igual que las flechas del trazo</button></div><p class="mut small">Sin tocar el color, toma el de las flechas del trazo.</p>` : ''}<div class="btns"><button class="btn" data-act="giro" data-g="-90">⟲ 90°</button><button class="btn" data-act="giro" data-g="90">⟳ 90°</button><button class="btn" data-act="giro" data-g="0">Recto</button></div><label class="txtl"><span>Texto debajo (opcional)</span><input class="txt" value="${esc(m.texto)}" data-o="ma" data-k="texto" data-ty="s" placeholder="Ej.: C/ San Francisco"></label>${m.texto ? `${rg('ma', 'ttam', 'Tamaño del texto', 5, 50, 1, m.ttam)}${cl('ma', 'color', 'Color del texto', m.color)}` : ''}</div><div class="btns"><button class="btn dng" data-act="quitar-sel">Quitar señal</button></div>` : ''}
-    ${n ? `<h3>Cuadro seleccionado</h3><div class="card"><label class="txtl"><span>Texto (una línea por renglón)</span><textarea class="txt" rows="3" data-o="no" data-k="texto" data-ty="s">${esc(n.texto)}</textarea></label>${rg('no', 'tam', 'Tamaño', 5, 60, 1, n.tam)}${cl('no', 'color', 'Color del texto', n.color)}${cl('no', 'fondo', 'Color del fondo', n.fondo)}${cl('no', 'borde', 'Color del borde', n.borde)}${rg('no', 'bw', 'Grosor del borde', 1, 8, 1, n.bw)}${ck('no', 'mayus', 'MAYÚSCULAS', n.mayus)}</div><div class="btns"><button class="btn" data-act="nota-ancla">${n.ancla ? 'Quitar la flecha' : 'Añadir flecha a un punto'}</button><button class="btn dng" data-act="quitar-sel">Quitar cuadro</button></div>${n.ancla ? '<p class="mut small">Arrastra el círculo del extremo de la flecha hasta el punto que quieres señalar.</p>' : ''}` : ''}
+    ${m ? `<h3>Señal seleccionada</h3><div class="card">${rg('ma', 'tam', 'Tamaño', 10, 200, 2, m.tam)}${rg('ma', 'rot', 'Giro (°)', -180, 180, 5, m.rot || 0)}${m.tipo === 'salida' ? `${cl('ma', 'cpunto', 'Color del punto', m.cpunto || '#16a34a')}${cl('ma', 'cborde', 'Color del borde del punto', m.cborde || '#0f7a37')}${cl('ma', 'caro', 'Color del aro exterior', m.caro || '#ffffff')}` : ''}${FLECHAS[m.tipo] ? `${cl('ma', 'fcolor', 'Color de la flecha', m.fcolor || colorFlechasPlano(S.p, S.sel.trazo))}<div class="btns"><button class="btn" data-act="fcolor-auto">Igual que las flechas del trazo</button></div><p class="mut small">Sin tocar el color, toma el de las flechas del trazo.</p>` : ''}<div class="btns"><button class="btn" data-act="giro" data-g="-90">⟲ 90°</button><button class="btn" data-act="giro" data-g="90">⟳ 90°</button><button class="btn" data-act="giro" data-g="0">Recto</button></div><label class="txtl"><span>Texto debajo (opcional)</span><input class="txt" value="${esc(m.texto)}" data-o="ma" data-k="texto" data-ty="s" placeholder="Ej.: C/ San Francisco"></label>${m.texto ? `${rg('ma', 'ttam', 'Tamaño del texto', 5, 50, 1, m.ttam)}${cl('ma', 'color', 'Color del texto', m.color)}` : ''}</div><div class="btns"><button class="btn dng" data-act="quitar-sel">Quitar señal</button></div>` : ''}
+    ${n ? `<h3>Cuadro seleccionado</h3><div class="card"><label class="txtl"><span>Texto (una línea por renglón)</span><textarea class="txt" rows="3" data-o="no" data-k="texto" data-ty="s">${esc(n.texto)}</textarea></label>${rg('no', 'tam', 'Tamaño', 5, 60, 1, n.tam)}${cl('no', 'color', 'Color del texto', n.color)}${cl('no', 'fondo', 'Color del fondo', n.fondo)}${cl('no', 'borde', 'Color del borde', n.borde)}${rg('no', 'bw', 'Grosor del borde', 1, 8, 1, n.bw)}${n.ancla ? rg('no', 'pt', 'Tamaño del punto de la flecha', 2, 60, 1, n.pt != null ? n.pt : Math.max(2, n.bw || 3)) : ''}${ck('no', 'mayus', 'MAYÚSCULAS', n.mayus)}</div><div class="btns"><button class="btn" data-act="nota-ancla">${n.ancla ? 'Quitar la flecha' : 'Añadir flecha a un punto'}</button><button class="btn dng" data-act="quitar-sel">Quitar cuadro</button></div>${n.ancla ? '<p class="mut small">Arrastra el círculo del extremo de la flecha hasta el punto que quieres señalar.</p>' : ''}` : ''}
     ${items.length ? `<h3>En el plano</h3><div class="lista">${items.map(x => `<div class="fila${(x.k === 'marca' ? S.sel.marca : S.sel.nota) === x.id ? ' on' : ''}" data-act="sel-el" data-k="${x.k}" data-id="${x.id}">${x.ic ? `<img src="${x.ic}" width="26" height="26" alt="">` : '<i style="background:#1d5fb5"></i>'}<b>${esc(x.t)}</b></div>`).join('')}</div>` : ''}
     <h3>Leyenda</h3>${ck('le', 'on', 'Mostrar leyenda en el plano', L.on)}
     ${L.on ? `<div class="card"><label class="txtl"><span>Posición</span><select class="txt" data-o="le" data-k="esq" data-ty="s">${[['ai', 'Arriba a la izquierda'], ['ad', 'Arriba a la derecha'], ['bi', 'Abajo a la izquierda'], ['bd', 'Abajo a la derecha']].map(([k, l]) => `<option value="${k}"${L.esq === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -417,7 +429,7 @@ function render() {
 }
 
 /* ───────── Acciones ───────── */
-const ruta = (o, id) => ({ g: () => S.p.gris, ti: () => S.p.tierra, es: () => S.p.escala, p: () => S.p, t: selTrazoObj, fl: () => (selTrazoObj() || {}).flechas, lab: () => buscarEt(id), mar: () => S.marco, au: () => S, le: () => S.p.leyenda, ma: () => S.p.marcas.find(x => x.id === S.sel.marca), no: () => S.p.notas.find(x => x.id === S.sel.nota) })[o]();
+const ruta = (o, id) => ({ ln: () => { const ls = nombresAmbito(); return ls.length ? new Proxy({}, { set(_, k, v) { ls.forEach(x => { x[k] = v; }); return true; } }) : null; }, g: () => S.p.gris, ti: () => S.p.tierra, es: () => S.p.escala, p: () => S.p, t: selTrazoObj, fl: () => (selTrazoObj() || {}).flechas, lab: () => buscarEt(id), mar: () => S.marco, au: () => S, le: () => S.p.leyenda, ma: () => S.p.marcas.find(x => x.id === S.sel.marca), no: () => S.p.notas.find(x => x.id === S.sel.nota) })[o]();
 const fijar = (obj, k, v) => { obj[k] = v; };
 panel.addEventListener('input', ev => {
   const e = ev.target;
@@ -437,7 +449,7 @@ panel.addEventListener('input', ev => {
   if (e.dataset.o === 'g') { cont.style.background = S.p.base === 'gris' ? S.p.gris.fondo : ''; const mb = document.getElementById('muestraBase'); if (mb) mb.setAttribute('style', estiloMuestra()); }
   if (e.dataset.o === 'p' && e.dataset.k === 'nombre') $('#nombre').value = v;
   guardar(); redibujar();
-  if (e.type === 'checkbox' && (['fl', 'mar', 'le', 'es'].includes(e.dataset.o) || (e.dataset.o === 'lab' && e.dataset.k === 'caja'))) { if (e.dataset.o === 'mar') actualizarMarco(); render(); }
+  if (e.type === 'checkbox' && (['fl', 'mar', 'le', 'es'].includes(e.dataset.o) || ((e.dataset.o === 'lab' || e.dataset.o === 'ln') && e.dataset.k === 'caja'))) { if (e.dataset.o === 'mar') actualizarMarco(); render(); }
   if (e.type === 'color' && e.dataset.o === 't') { const s = panel.querySelectorAll('.sw'); s.forEach(b => b.classList.toggle('on', b.dataset.v === v)); const f = panel.querySelector('.fila.on i'); if (f) f.style.background = v; }
 });
 $('#nombre').addEventListener('input', ev => { S.p.nombre = ev.target.value; guardar(); });
@@ -483,8 +495,10 @@ const alClic = ev => {
     case 'copiar': copiarImagen(); break;
     case 'sell': S.sel.label = b.dataset.id; render(); redibujar(); break;
     case 'quitar-et': quitarEtiqueta(b.dataset.id); break;
-    case 'caja-todos': if (t) { t.etiquetas.forEach(l => Object.assign(l, { caja: true, fondo: '#ffffff', cborde: '#101828', cbw: 2, color: '#101828', negrita: true, mayus: true })); guardar(); render(); redibujar(); } break;
-    case 'cartel-todos': if (t) { t.etiquetas.forEach(l => Object.assign(l, ESTILO_CARTEL, { caja: false })); guardar(); render(); redibujar(); } break;
+    case 'ambito': S.ambNombres = b.dataset.v; render(); break;
+    case 'giro-et': { const l = S.sel.label && buscarEt(S.sel.label); if (l) { const g = +b.dataset.g; l.giro = g ? ((((l.giro || 0) + g + 180) % 360) + 360) % 360 - 180 : 0; guardar(); render(); redibujar(); } break; }
+    case 'caja-todos': { const ls = nombresAmbito(); ls.forEach(l => Object.assign(l, { caja: true, fondo: '#ffffff', cborde: '#101828', cbw: 2, color: '#101828', negrita: true, mayus: true })); guardar(); render(); redibujar(); } break;
+    case 'cartel-todos': { nombresAmbito().forEach(l => Object.assign(l, ESTILO_CARTEL, { caja: false })); guardar(); render(); redibujar(); } break;
     case 'estilo-todos': { const l = S.sel.label && buscarEt(S.sel.label); if (t && l) { t.etiquetas.forEach(x => Object.assign(x, { tam: l.tam, color: l.color, halo: l.halo, negrita: l.negrita, mayus: l.mayus, caja: l.caja, fondo: l.fondo, cborde: l.cborde, cbw: l.cbw })); guardar(); redibujar(); aviso('Estilo aplicado a todos los nombres del trazo'); } break; }
     case 'fmt': { const [w, h] = b.dataset.f.split('x').map(Number); Object.assign(S.marco, { fmt: b.dataset.f, w, h }); render(); redibujar(); break; }
     case 'png': descargarPNG(); break;
