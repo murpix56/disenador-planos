@@ -1,8 +1,8 @@
 /* Diseñador de planos · Policía Local de Don Benito (uso personal)
  * Plano gris y blanco (o calles / satélite), recorrido que sigue las calles, color, flechas y nombres a medida, y descarga en PNG. */
-import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229a';
-import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229a';
-import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229a';
+import { $, esc, uid, lsGet, lsSet, lengthM } from './util.js?v=20261229b';
+import { net, CFG, DON_BENITO, setZona, buscarZona, loadNet, loadVerdes, snap, route, merc, searchStreets, streetBounds } from './net.js?v=20261229b';
+import { filasLeyenda, factorEscalaZoom, dibujar, crearVista, trazoEn, etiquetaEn, elementoEn, imagen, dibujarSenal, SENALES, TRAFICO, FLECHAS, colorFlechasPlano, REFERENCIAS, CORTES, TIERRA, ESTILO_CARTEL } from './render.js?v=20261229b';
 
 /* ───────── Proyecto ───────── */
 const PROY_KEY = 'plano.proyecto.v1';
@@ -108,8 +108,9 @@ function pintar() {
   const ctx = lienzo.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = map.getCenter(), m = merc(c.lat, c.lng);
   const fr = S.tab === 'exportar' && S.marco.on && !S.dib && S.marco.px.w ? S.marco.px : null, area = fr ? { x: (sz.x - fr.w) / 2, y: (sz.y - fr.h) / 2, w: fr.w, h: fr.h } : null;
-  hits = dibujar(ctx, crearVista(m[0], m[1], 256 * Math.pow(2, map.getZoom()), sz.x, sz.y, 1), S.p, { ui: true, sel: S.sel, borrador: S.dib ? borradorUI() : null, area });
-  actualizarMarco();
+  try { hits = dibujar(ctx, crearVista(m[0], m[1], 256 * Math.pow(2, map.getZoom()), sz.x, sz.y, 1), S.p, { ui: true, sel: S.sel, borrador: S.dib ? borradorUI() : null, area }); S.errDibujo = ''; }
+  catch (err) { console.error(err); S.errDibujo = String((err && err.message) || err); }
+  actualizarEstado(); actualizarMarco();
 }
 map.on('move zoom resize viewreset', redibujar); map.on('moveend', guardarVista);
 new ResizeObserver(() => { map.invalidateSize(); redibujar(); }).observe(cont);
@@ -288,7 +289,7 @@ function vistaPlano() {
     ${S.p.base === 'gris' ? `<div class="card grp">${cl('g', 'fondo', 'Color del fondo', g.fondo)}${cl('g', 'calle', 'Color de las calles', g.calle)}${rg('g', 'ancho', 'Grosor de las calles', 0.5, 2, 0.05, g.ancho)}<button class="btn" data-act="gris-def">Restablecer colores</button></div>` : `${S.p.base === 'tierra' ? `<div class="card grp">${rg('ti', 'ancho', 'Grosor de las calles', 0.5, 2, 0.05, S.p.tierra.ancho)}${ck('ti', 'verdes', 'Mostrar zonas verdes', S.p.tierra.verdes !== false)}<button class="btn" data-act="tierra-def">Restablecer ajustes</button></div>` : ''}<p class="mut small">${S.p.base === 'tierra' ? 'Colores fijos (fondo crema, manzanas en arena, calles blancas y zonas verdes de OpenStreetMap: parques, jardines y césped). También sale en la imagen descargada.' : 'La descarga de imagen solo está disponible con los fondos «Gris y blanco» y «Beige». Con calles o satélite, usa la captura de pantalla.'}</p>`}
     <h3>Proporción al hacer zoom</h3><div class="card">${ck('es', 'on', 'Mantener la proporción al acercar o alejar', S.p.escala.on)}
       ${S.p.escala.on ? `${rg('es', 'gamma', 'Ajuste', 0, 1, 0.05, S.p.escala.gamma)}<p class="mut small">Referencia: zoom ${S.p.escala.zref == null ? '—' : (+S.p.escala.zref).toFixed(1)}. Líneas, flechas, nombres, señales y cuadros crecen o se encogen con el zoom como si fueran parte del mapa. Los deslizadores de tamaño se refieren al zoom de referencia. Cuando te guste cómo queda a este zoom, pulsa el botón y ese pasa a ser el de referencia, sin cambiar lo que ves.</p><button class="btn" data-act="esc-ref">Usar el zoom actual como referencia</button>` : '<p class="mut small">Desactivado: los tamaños no cambian con el zoom.</p>'}</div>
-    <h3>Callejero de ${esc(CFG.nombre)}</h3><p class="mut small">${esc(S.netTxt)}</p><button class="btn" data-act="red-calles">Descargar de nuevo</button>
+    <h3>Callejero de ${esc(CFG.nombre)}</h3><p class="mut small">${esc(S.netTxt)}</p><button class="btn" data-act="red-calles">Descargar de nuevo</button><p class="mut small">Versión de la aplicación: ${esc(VERSION)}</p>
     <h3>Otra localidad</h3><div class="selmuestra"><input id="zonaTxt" class="txt" placeholder="Ej.: Jarandilla de la Vera" autocomplete="off"><button class="btn" data-act="zona-buscar">Descargar</button></div>
     ${CFG.id !== DON_BENITO.id ? '<button class="btn" data-act="zona-db">Volver a Don Benito</button>' : ''}
     <p class="mut small">Descarga las calles de esa localidad (unos 5 km alrededor de su centro) y centra el mapa. Hace falta conexión a Internet.</p>
@@ -541,8 +542,10 @@ const ICONOS = { chev: 'M15 6l-6 6 6 6', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 1
   sol: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', senal: 'M12 4l9 16H3zM12 10v4M12 17v.4', nota: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5', encuadre: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', marco: 'M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14' };
 function pintarIconos() { document.querySelectorAll('i[data-ic]').forEach(e => { e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONOS[e.dataset.ic] || '') + '"/></svg>'; }); }
 /* Aviso sobre el mapa solo cuando faltan las calles (sin ellas los fondos gris y beige quedan vacíos): descargando o error con botón de reintento */
+const VERSION = ((document.querySelector('link[href*="style.css"]') || {}).href || '').split('v=')[1] || '?';
 function actualizarEstado() {
   const b = $('#avisoCalles'); if (!b) return; const sin = !net.ready && /^Sin /.test(S.netTxt);
+  if (S.errDibujo) { b.hidden = false; b.className = 'avisoc mal'; b.innerHTML = '<b>Error al dibujar el plano:</b> ' + esc(S.errDibujo) + '<br><span class="mut small">Versión ' + VERSION + '. Si se repite, cuéntaselo a quien mantiene la herramienta.</span>'; return; }
   if (net.ready) { b.hidden = true; return; }
   b.hidden = false; b.className = 'avisoc' + (sin ? ' mal' : '');
   b.innerHTML = sin ? '<b>No se han podido descargar las calles.</b> El servicio gratuito de OpenStreetMap no responde ahora mismo. <button class="btn" data-act="red-calles">Reintentar</button>' : 'Descargando las calles…';
